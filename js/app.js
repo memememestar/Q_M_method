@@ -34,8 +34,8 @@
   const nota = QMRender.notation(sopTrace);
   document.getElementById('example-notation').textContent = nota.sigma;
   document.getElementById('example-notation-pos').textContent = nota.pi;
-  QMRender.renderSteps(document.getElementById('sop-steps'), sopTrace);
-  QMRender.renderSteps(document.getElementById('pos-steps'), posTrace);
+  QMRender.renderFlow(document.getElementById('sop-steps'), sopTrace);
+  QMRender.renderFlow(document.getElementById('pos-steps'), posTrace);
 
   // ---------- user form ----------
   const form = document.getElementById('qm-form');
@@ -104,8 +104,9 @@
       errorBox.textContent = 'Enter at least one term (or a range like 0-3).';
       return;
     }
+    errorBox.textContent = '';
     const trace = QM.solve(r.spec);
-    QMRender.renderSteps(userSteps, trace);
+    QMRender.renderFlow(userSteps, trace);
     Scrolly.prune();
     const top = userSteps.getBoundingClientRect().top + window.scrollY - 52;
     window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });

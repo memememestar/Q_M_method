@@ -17,24 +17,44 @@
   let steps = [];
   let ticking = false;
 
+  // Scroll distance per beat: long steps get compressed so they don't take forever.
   function pxPerBeat(n) {
-    return Math.max(26, Math.min(80, 5200 / Math.max(1, n)));
+    return Math.max(28, Math.min(80, 4200 / Math.max(1, n)));
   }
 
   function layout(st) {
     const stageH = window.innerHeight - NAV;
-    st.ppb = pxPerBeat(st.beats.length);
-    const tail = stageH * 0.35; // linger on the finished state a little
-    st.sec.style.height = stageH + (st.beats.length - 1) * st.ppb + tail + 'px';
+    const perStep = new Map();
+    st.beats.forEach((b) => perStep.set(b.step, (perStep.get(b.step) || 0) + 1));
+    st.offsets = [];
+    let y = 0;
+    st.beats.forEach((b, i) => {
+      st.offsets[i] = y;
+      y += b.len * pxPerBeat(perStep.get(b.step));
+    });
+    st.length = st.offsets[st.offsets.length - 1];
+    const tail = stageH * 0.4; // linger on the finished state a little
+    st.sec.style.height = stageH + st.length + tail + 'px';
   }
 
-  function register(sec, beats) {
+  // flow = { steps: [{source, target}], beats: [{caption, active, step, len}] }
+  function register(sec, flow) {
+    const firstUse = new Map();
+    flow.steps.forEach((s, i) => {
+      for (const id of [s.source, s.target]) if (!firstUse.has(id)) firstUse.set(id, i);
+    });
+    const stepStart = [];
+    flow.beats.forEach((b, i) => {
+      if (stepStart[b.step] === undefined) stepStart[b.step] = i;
+    });
     const st = {
       sec,
-      beats,
-      now: sec.querySelector('.now-body'),
-      bar: sec.querySelector('.progress i'),
-      count: sec.querySelector('.beat-count'),
+      beats: flow.beats,
+      steps: flow.steps,
+      stepStart,
+      firstUse,
+      blocks: [...sec.querySelectorAll('.tblock')],
+      panels: [...sec.querySelectorAll('.panel')],
       onEls: [...sec.querySelectorAll('[data-on]')].map((el) => ({ el, b: +el.dataset.on })),
       addEls: [...sec.querySelectorAll('[data-add]')].flatMap((el) =>
         el.dataset.add.split(' ').map((x) => {
@@ -43,11 +63,32 @@
         })
       ),
       cur: -1,
+      curStep: -1,
       activeEls: [],
     };
     steps.push(st);
     layout(st);
     apply(st, 0, true);
+    requestAnimationFrame(() => requestAnimationFrame(() => sec.classList.add('ready')));
+  }
+
+  function setStep(st, s) {
+    st.curStep = s;
+    st.blocks.forEach((b, i) => {
+      b.classList.toggle('t-past', i < s);
+      b.classList.toggle('t-cur', i === s);
+      b.classList.toggle('t-next', i > s);
+    });
+    const def = st.steps[s];
+    for (const p of st.panels) {
+      const id = p.dataset.panel;
+      let pos;
+      if (id === def.target) pos = 'p-tgt';
+      else if (id === def.source) pos = 'p-src';
+      else pos = st.firstUse.get(id) < s ? 'p-out' : 'p-in';
+      p.classList.remove('p-tgt', 'p-src', 'p-out', 'p-in');
+      p.classList.add(pos);
+    }
   }
 
   // Forget sections that were removed from the page (e.g. user re-solved).
@@ -66,10 +107,15 @@
     st.activeEls = (bt.active || []).flatMap((k) => [...st.sec.querySelectorAll(`[data-k~="${k}"]`)]);
     st.activeEls.forEach((e) => e.classList.add('active'));
 
-    st.now.innerHTML = bt.caption || '';
-    const total = st.beats.length - 1;
-    if (st.bar) st.bar.style.width = (total ? (beat / total) * 100 : 100) + '%';
-    if (st.count) st.count.textContent = total ? `${beat} / ${total}` : '';
+    if (bt.step !== st.curStep) setStep(st, bt.step);
+    const block = st.blocks[bt.step];
+    block.querySelector('.hint').innerHTML = bt.caption || '';
+    const first = st.stepStart[bt.step];
+    const last = (st.stepStart[bt.step + 1] || st.beats.length) - 1;
+    const total = last - first;
+    const done = beat - first;
+    block.querySelector('.progress i').style.width = (total ? (done / total) * 100 : 100) + '%';
+    block.querySelector('.beat-count').textContent = total ? `· ${done}/${total}` : '';
     if (!initial) focus(st, beat);
   }
 
@@ -110,11 +156,15 @@
     for (const st of steps) {
       const rect = st.sec.getBoundingClientRect();
       if (rect.bottom < -vh || rect.top > 2 * vh) continue; // far away: leave as is
-      const start = rect.top + y - NAV;
-      const rel = y - start;
-      let beat = Math.floor(rel / st.ppb);
-      beat = Math.max(0, Math.min(st.beats.length - 1, beat));
-      apply(st, beat);
+      const rel = -(rect.top - NAV);
+      // last beat whose offset we've scrolled past (binary search)
+      let lo = 0, hi = st.offsets.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (st.offsets[mid] <= rel) lo = mid;
+        else hi = mid - 1;
+      }
+      apply(st, lo);
     }
   }
 
@@ -206,5 +256,18 @@
     });
   }
 
-  root.Scrolly = { register, prune, update: requestUpdate, initPlayer, initNav };
+  // Jump so that a given beat of a flow is showing (handy for links and debugging).
+  function scrollToBeat(sec, beat) {
+    const st = steps.find((s) => s.sec === sec);
+    if (!st) return;
+    const top = sec.getBoundingClientRect().top + window.scrollY - NAV;
+    window.scrollTo(0, top + st.offsets[Math.max(0, Math.min(beat, st.offsets.length - 1))] + 1);
+  }
+
+  function stepStarts(sec) {
+    const st = steps.find((s) => s.sec === sec);
+    return st ? st.stepStart.slice() : [];
+  }
+
+  root.Scrolly = { register, prune, update: requestUpdate, initPlayer, initNav, scrollToBeat, stepStarts };
 })(window);
