@@ -183,7 +183,8 @@
       }
       rounds.push({ from: columns.length - 1, pairs, produced: next });
       if (!next.length) break;
-      sortColumn(next);
+      // Keep the order the terms were produced in: top-to-bottom comparisons,
+      // exactly like a student filling the next column by hand.
       columns.push(next);
     }
 
@@ -397,7 +398,7 @@
     return fallback;
   }
 
-  const QM = { VARS, solve, parseList, randomSpec, toBits, termToExpr, joinExpr, matches };
+  const QM = { VARS, solve, parseList, randomSpec, toBits, termToExpr, joinExpr, matches, combine };
   root.QM = QM;
   if (typeof module !== 'undefined' && module.exports) module.exports = QM;
 })(typeof window !== 'undefined' ? window : globalThis);

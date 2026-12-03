@@ -106,8 +106,9 @@
     }
     const trace = QM.solve(r.spec);
     QMRender.renderSteps(userSteps, trace);
-    watchReveals(userSteps);
-    userSteps.firstElementChild.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    Scrolly.prune();
+    const top = userSteps.getBoundingClientRect().top + window.scrollY - 52;
+    window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
   });
 
   document.getElementById('f-random').addEventListener('click', () => {
@@ -121,4 +122,7 @@
   });
 
   watchReveals(document);
+  Scrolly.initPlayer();
+  Scrolly.initNav();
+  Scrolly.update();
 })();
