@@ -55,6 +55,36 @@
     toast._t = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  // Scroll `el` into view inside the practice panel's own scroll area (never the page).
+  function reveal(el) {
+    const sc = el && el.closest('.pr-col, .pr-stage, .pr-side');
+    if (!sc || el.closest('.compose')) return; // the compose bar is sticky: always visible
+    const r = el.getBoundingClientRect();
+    const s = sc.getBoundingClientRect();
+    const sticky = sc.querySelector('.pr-view:not([hidden]) .compose');
+    const topPad = (sticky && sc.classList.contains('pr-stage') ? sticky.offsetHeight : 0) + 24;
+    const botPad = 24;
+    let delta = 0;
+    if (r.top < s.top + topPad) delta = r.top - s.top - topPad;
+    else if (r.bottom > s.bottom - botPad) delta = r.bottom - s.bottom + botPad;
+    if (delta) sc.scrollTo({ top: sc.scrollTop + delta, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  function focusEl(el) {
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    reveal(el);
+  }
+
+  // Bring the whole practice panel on screen if part of it is hidden.
+  function fitPanel() {
+    const r = els.root.getBoundingClientRect();
+    const NAV = 52;
+    if (r.top < NAV || r.bottom > window.innerHeight) {
+      window.scrollTo({ top: r.top + window.scrollY - NAV - 12, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }
+
   function highlightFn(ms) {
     $$('.fn-num', els.fn).forEach((n) => n.classList.toggle('active', ms.includes(+n.dataset.m)));
   }
@@ -79,7 +109,7 @@
       const c = r.querySelectorAll(selector)[Math.max(0, ci)];
       if (c) {
         e.preventDefault();
-        c.focus();
+        focusEl(c);
       }
     });
   }
@@ -126,7 +156,7 @@
       left--;
       if (left === 0) return api.done(`Truth table complete.`);
       const next = inputs.find((x) => !x.readOnly && +x.dataset.m > m) || inputs.find((x) => !x.readOnly);
-      next && next.focus();
+      focusEl(next);
     }
 
     const api = {
@@ -160,20 +190,20 @@
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
               e.preventDefault();
               const t = inputs[m + (e.key === 'ArrowDown' ? 1 : -1)];
-              t && t.focus();
+              focusEl(t);
             }
           });
         });
       },
       focus() {
         const f = inputs.find((x) => !x.readOnly);
-        (f || inputs[0]).focus();
+        focusEl(f || inputs[0]);
       },
       hint() {
         const f = inputs.find((x) => !x.readOnly);
         if (!f) return;
         const m = +f.dataset.m;
-        f.focus();
+        focusEl(f);
         highlightFn([m]);
         feedback(`Row ${m}: look for the number <b>${m}</b> in the function on the left. Is it in ${sop ? 'Σm' : 'ΠM'}(…), in d(…), or not listed at all?`, 'info');
       },
@@ -220,7 +250,7 @@
       left--;
       if (left === 0) return api.done(`Every term is in its group.`);
       const next = inputs.find((x) => !x.readOnly && +x.dataset.i > +inp.dataset.i) || inputs.find((x) => !x.readOnly);
-      next && next.focus();
+      focusEl(next);
     }
 
     const api = {
@@ -248,12 +278,12 @@
         });
       },
       focus() {
-        (inputs.find((x) => !x.readOnly) || inputs[0]).focus();
+        focusEl(inputs.find((x) => !x.readOnly) || inputs[0]);
       },
       hint() {
         const f = inputs.find((x) => !x.readOnly);
         if (!f) return;
-        f.focus();
+        focusEl(f);
         feedback(`Look at ${bits(QM.toBits(+f.dataset.m, tr.n))} and count only the <b>1</b> digits.`, 'info');
       },
       solve() {
@@ -340,7 +370,7 @@
       compose.classList.add('open');
       composeIn.value = '';
       composeIn.placeholder = 'e.g. ' + '0'.repeat(tr.n - 2) + '-1';
-      composeIn.focus();
+      focusEl(composeIn);
     }
 
     function submit() {
@@ -369,7 +399,7 @@
       }
       const focusBack = rowOf(b);
       clearSel();
-      focusBack && focusBack.focus();
+      focusEl(focusBack);
       maybeDone();
     }
 
@@ -394,7 +424,7 @@
       }
       rightBody.innerHTML = h;
       const nw = $('.row-new', rightBody);
-      nw && nw.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      nw && reveal(nw);
     }
 
     function missing() {
@@ -423,6 +453,7 @@
         ` Every term that merges gets a ✓ — even if the result is already written. <span class="muted">Esc clears the selection.</span>`,
       init(v) {
         view = v;
+        view.classList.add('split-view'); // each column scrolls on its own
         const groups = new Map();
         left.forEach((t) => {
           if (!groups.has(t.ones)) groups.set(t.ones, []);
@@ -466,7 +497,7 @@
               e.preventDefault();
               const rows = $$('tr.term-row', view);
               const t = rows[rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1)];
-              t && t.focus();
+              focusEl(t);
             }
           });
         });
@@ -481,7 +512,7 @@
       },
       focus() {
         const first = $('tr.term-row', view);
-        first && first.focus();
+        focusEl(first);
       },
       onEscape: () => clearSel(),
       hint() {
@@ -491,7 +522,7 @@
         if (!p) return;
         flash(rowOf(p.a), 'hint');
         flash(rowOf(p.b), 'hint');
-        rowOf(p.a).focus();
+        focusEl(rowOf(p.a));
         feedback(
           `${m.newOnes.length ? plural(m.newOnes.length, 'new term') + ' still missing. ' : ''}Try ${minsHTML(p.a.mins)} with ${minsHTML(p.b.mins)}.`,
           'info'
@@ -574,7 +605,7 @@
       left--;
       if (left === 0) return api.done(`All prime implicants written.`);
       const next = inputs.find((x) => !x.readOnly && +x.dataset.i > +inp.dataset.i) || inputs.find((x) => !x.readOnly);
-      next && next.focus();
+      focusEl(next);
     }
 
     const api = {
@@ -604,13 +635,13 @@
         });
       },
       focus() {
-        (inputs.find((x) => !x.readOnly) || inputs[0]).focus();
+        focusEl(inputs.find((x) => !x.readOnly) || inputs[0]);
       },
       hint() {
         const f = inputs.find((x) => !x.readOnly);
         if (!f) return;
         const p = tr.primes[+f.dataset.i];
-        f.focus();
+        focusEl(f);
         const firstVar = [...p.bits].findIndex((c) => c !== '-');
         feedback(`${p.label} = ${bits(p.bits)}. Go bit by bit: ${tr.vars[firstVar]} is <b>${p.bits[firstVar]}</b>, so…`, 'info');
       },
@@ -692,7 +723,7 @@
       },
       focus() {
         const c = $('.cell-btn', view);
-        c && c.focus();
+        focusEl(c);
       },
       hint() {
         for (const [i, p] of tr.primes.entries()) {
@@ -700,7 +731,7 @@
           if (miss !== undefined) {
             const row = $(`tr[data-i="${i}"]`, view);
             flash(row, 'hint');
-            $('td.cell-btn', row).focus();
+            focusEl($('td.cell-btn', row));
             feedback(`${p.label} = ${bits(p.bits)} covers ${minsHTML(p.mins)}. Which of those are columns here?`, 'info');
             return;
           }
@@ -773,7 +804,7 @@
               e.preventDefault();
               const rows = $$('tr.pick-row', view);
               const t = rows[rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1)];
-              t && t.focus();
+              focusEl(t);
             }
           });
         });
@@ -783,7 +814,7 @@
       },
       focus() {
         const r = $('tr.pick-row', view);
-        r && r.focus();
+        focusEl(r);
       },
       hint() {
         const m = tr.singleCols.find((m) => !marked.has(tr.coverers.get(m)[0]));
@@ -887,7 +918,7 @@
               e.preventDefault();
               const rows = $$('tr.pick-row', view);
               const t = rows[rows.indexOf(row) + (e.key === 'ArrowDown' ? 1 : -1)];
-              t && t.focus();
+              focusEl(t);
             }
           });
         });
@@ -895,7 +926,7 @@
       },
       focus() {
         const r = $('tr.pick-row', view);
-        r && r.focus();
+        focusEl(r);
       },
       hint() {
         const covered = refresh();
@@ -1013,7 +1044,7 @@
         });
       },
       focus() {
-        inp.focus();
+        focusEl(inp);
       },
       hint() {
         feedback(
@@ -1031,7 +1062,7 @@
         check();
       },
       onEnter() {
-        inp.focus();
+        focusEl(inp);
       },
     };
     return api;
@@ -1145,7 +1176,8 @@
     else feedback('', 'info');
     renderStepper();
     updateBar();
-    setTimeout(() => (s.complete ? els.next.focus() : s.focus()), 60);
+    fitPanel();
+    setTimeout(() => (s.complete ? els.next.focus({ preventScroll: true }) : s.focus()), 60);
   }
 
   function makeStep(api) {
@@ -1165,7 +1197,7 @@
       updateBar();
       if (!isFinal) {
         toast(`<b>✓ Nice!</b> Press <kbd>Enter</kbd> for the next step`);
-        setTimeout(() => S && S.steps[S.idx] === s && els.next.focus(), 50);
+        setTimeout(() => S && S.steps[S.idx] === s && els.next.focus({ preventScroll: true }), 50);
       }
     };
     return s;
@@ -1230,6 +1262,8 @@
         entries.forEach((en) => document.body.classList.toggle('practice-visible', en.isIntersecting && !root_.hidden));
       }).observe(root_);
     }
+
+    els.stage.addEventListener('focusin', (e) => reveal(e.target));
 
     root_.addEventListener('keydown', (e) => {
       if (!S) return;
