@@ -6,7 +6,9 @@ function and watch it solved step by step.
 
 ## Open it
 
-No install or internet needed. Open `index.html` in a browser, for example on a Mac:
+**Live site:** https://memememestar.github.io/Q_M_method/
+
+Or locally — no install or internet needed. Open `index.html` in a browser, for example on a Mac:
 
 ```bash
 open -a Safari index.html
