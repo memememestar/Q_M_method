@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Quine–McCluskey Method</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="topnav">
+    <a href="#top" class="brand">Quine–McCluskey</a>
+    <div class="links">
+      <a href="#basics">Basics</a>
+      <a href="#sop">SOP</a>
+      <a href="#pos">POS</a>
+      <a href="#try" class="cta">Try your own</a>
+    </div>
+  </nav>
+
+  <!-- ============ HERO ============ -->
+  <header class="hero" id="top">
+    <p class="eyebrow">Boolean minimization, one table at a time</p>
+    <h1>The Quine–McCluskey<br />Method.</h1>
+    <p class="lead">Find the minimal <b>SOP</b> or <b>POS</b> form of any Boolean function — without guessing on a K-map.</p>
+    <div class="scroll-hint">Scroll to begin ↓</div>
+  </header>
+
+  <!-- ============ BASICS ============ -->
+  <section class="chapter" id="basics">
+    <div class="chapter-head reveal">
+      <p class="eyebrow">Part 0</p>
+      <h2>Three ideas you need first.</h2>
+    </div>
+
+    <div class="cards">
+      <article class="card reveal">
+        <h4>Minterms &amp; maxterms</h4>
+        <p>Every row of a truth table has a number. Write the inputs <b>ABCD</b> as a binary number: row <b>0101</b> is row <b>5</b>.</p>
+        <p>A row where Y = 1 is a <b>minterm</b> (m5). A row where Y = 0 is a <b>maxterm</b> (M5).</p>
+      </article>
+      <article class="card reveal">
+        <h4>Σ and Π notation</h4>
+        <p><span class="notation">Y = Σm(1, 4, 5) + d(7)</span> lists the rows where Y = 1.</p>
+        <p><span class="notation">Y = ΠM(0, 2, 3, 6) + d(7)</span> is the same 3-variable function, listing the rows where Y = 0.</p>
+        <p><span class="notation">d(7)</span> lists <b>don't-cares</b> — rows whose output we may pick freely.</p>
+      </article>
+      <article class="card reveal">
+        <h4>The one rule</h4>
+        <p>Two terms that differ in <b>exactly one bit</b> merge into one, with a dash where they differ:</p>
+        <div class="merge-demo">
+          <div><span class="bits">0101</span> <span class="expr"><span class="bar">A</span>B<span class="bar">C</span>D</span></div>
+          <div><span class="bits">0111</span> <span class="expr"><span class="bar">A</span>BCD</span></div>
+          <div class="merge-result"><span class="bits">01<span class="dash">–</span>1</span> <span class="expr"><span class="bar">A</span>BD</span></div>
+        </div>
+        <p class="muted">That's X·C′ + X·C = X. Quine–McCluskey just applies this rule over and over, in tables.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ SOP ============ -->
+  <section class="chapter" id="sop">
+    <div class="chapter-head reveal">
+      <p class="eyebrow">Part 1</p>
+      <h2>Minimal SOP, step by step.</h2>
+      <p class="lead small">Our example function:</p>
+      <div class="notation big" id="example-notation"></div>
+    </div>
+    <div id="sop-steps"></div>
+  </section>
+
+  <!-- ============ POS ============ -->
+  <section class="chapter alt" id="pos">
+    <div class="chapter-head reveal">
+      <p class="eyebrow">Part 2</p>
+      <h2>Now the POS. Same function, other side.</h2>
+      <p class="lead small">For POS we cover the <b>0s</b> instead of the 1s. Everything else is the same machine.</p>
+      <div class="notation big" id="example-notation-pos"></div>
+    </div>
+    <div id="pos-steps"></div>
+  </section>
+
+  <!-- ============ TRY IT ============ -->
+  <section class="chapter" id="try">
+    <div class="chapter-head reveal">
+      <p class="eyebrow">Part 3</p>
+      <h2>Your turn.</h2>
+      <p class="lead small">Enter a function and scroll through its solution.</p>
+    </div>
+
+    <form id="qm-form" class="qm-form reveal" autocomplete="off">
+      <div class="field">
+        <label for="f-n">Variables</label>
+        <select id="f-n">
+          <option value="2">2 (A, B)</option>
+          <option value="3">3 (A–C)</option>
+          <option value="4" selected>4 (A–D)</option>
+          <option value="5">5 (A–E)</option>
+          <option value="6">6 (A–F)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <span class="label-text">I'm giving</span>
+        <div class="seg">
+          <label><input type="radio" name="given" value="min" checked /><span>Minterms Σm (Y = 1)</span></label>
+          <label><input type="radio" name="given" value="max" /><span>Maxterms ΠM (Y = 0)</span></label>
+        </div>
+      </div>
+
+      <div class="field wide">
+        <label for="f-terms" id="terms-label">Minterms</label>
+        <input id="f-terms" type="text" placeholder="e.g. 1, 4, 5, 6, 8-10, 13" />
+      </div>
+
+      <div class="field wide">
+        <label for="f-dcs">Don't-cares <span class="muted">(optional)</span></label>
+        <input id="f-dcs" type="text" placeholder="e.g. 0, 7, 15" />
+      </div>
+
+      <div class="field">
+        <span class="label-text">Minimize as</span>
+        <div class="seg">
+          <label><input type="radio" name="form" value="SOP" checked /><span>SOP</span></label>
+          <label><input type="radio" name="form" value="POS" /><span>POS</span></label>
+        </div>
+      </div>
+
+      <div class="preview" id="f-preview"></div>
+      <div class="error" id="f-error" role="alert"></div>
+
+      <div class="actions">
+        <button type="submit" class="btn primary">Solve step by step</button>
+        <button type="button" class="btn" id="f-random">🎲 Random function</button>
+      </div>
+    </form>
+
+    <div id="user-steps"></div>
+  </section>
+
+  <footer class="footer">
+    <p>Quine–McCluskey tabular method · built for learning.</p>
+  </footer>
+
+  <script src="js/qm.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
