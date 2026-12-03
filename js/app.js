@@ -93,8 +93,35 @@
   form.addEventListener('input', updatePreview);
   form.addEventListener('change', updatePreview);
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
+  const submitBtn = document.getElementById('f-submit');
+  const practiceEl = document.getElementById('practice');
+
+  function syncModeButton() {
+    submitBtn.textContent = radio('mode') === 'practice' ? 'Start solving ✎' : 'Solve step by step';
+  }
+  form.addEventListener('change', syncModeButton);
+
+  function scrollToEl(el) {
+    const top = el.getBoundingClientRect().top + window.scrollY - 60;
+    window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  function randomize() {
+    const n = Math.min(+nSel.value, 5) < 3 ? 3 : Math.min(+nSel.value, 5);
+    nSel.value = String(n);
+    const spec = QM.randomSpec(n);
+    form.querySelector('input[name="given"][value="min"]').checked = true;
+    termsIn.value = spec.ones.join(', ');
+    dcsIn.value = spec.dcs.join(', ');
+    updatePreview();
+  }
+
+  function setMode(mode) {
+    form.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
+    syncModeButton();
+  }
+
+  function run() {
     const r = readForm();
     if (r.error) {
       errorBox.textContent = r.error;
@@ -106,21 +133,36 @@
     }
     errorBox.textContent = '';
     const trace = QM.solve(r.spec);
-    QMRender.renderFlow(userSteps, trace);
-    Scrolly.prune();
-    const top = userSteps.getBoundingClientRect().top + window.scrollY - 52;
-    window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+
+    if (radio('mode') === 'practice') {
+      userSteps.innerHTML = '';
+      Scrolly.prune();
+      Practice.start(trace, {
+        onAgain: () => {
+          randomize();
+          run();
+        },
+        onWatch: () => {
+          setMode('watch');
+          run();
+        },
+      });
+      scrollToEl(practiceEl);
+    } else {
+      Practice.stop();
+      QMRender.renderFlow(userSteps, trace);
+      Scrolly.prune();
+      scrollToEl(userSteps);
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    run();
   });
 
-  document.getElementById('f-random').addEventListener('click', () => {
-    const n = Math.min(+nSel.value, 5) < 3 ? 3 : Math.min(+nSel.value, 5);
-    nSel.value = String(n);
-    const spec = QM.randomSpec(n);
-    form.querySelector('input[name="given"][value="min"]').checked = true;
-    termsIn.value = spec.ones.join(', ');
-    dcsIn.value = spec.dcs.join(', ');
-    updatePreview();
-  });
+  document.getElementById('f-random').addEventListener('click', randomize);
+  syncModeButton();
 
   watchReveals(document);
   Scrolly.initPlayer();

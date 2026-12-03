@@ -229,6 +229,7 @@
     document.addEventListener('keydown', (e) => {
       const tag = (e.target.tagName || '').toLowerCase();
       if (['input', 'select', 'textarea', 'button'].includes(tag)) return;
+      if (e.target.closest && e.target.closest('.practice')) return; // practice mode has its own keys
       if (e.code === 'Space' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         setPlaying(!playing);

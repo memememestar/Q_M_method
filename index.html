@@ -87,7 +87,15 @@
       <p class="lead small">Enter a function and scroll through its solution.</p>
     </div>
 
-    <form id="qm-form" class="qm-form reveal" autocomplete="off">
+    <form id="qm-form" class="qm-form reveal" autocomplete="off" onsubmit="return false">
+      <div class="field wide">
+        <span class="label-text">Mode</span>
+        <div class="seg mode-seg">
+          <label><input type="radio" name="mode" value="watch" checked /><span>▶ Watch it solved</span></label>
+          <label><input type="radio" name="mode" value="practice" /><span>✎ Solve it myself</span></label>
+        </div>
+      </div>
+
       <div class="field">
         <label for="f-n">Variables</label>
         <select id="f-n">
@@ -129,12 +137,40 @@
       <div class="error" id="f-error" role="alert"></div>
 
       <div class="actions">
-        <button type="submit" class="btn primary">Solve step by step</button>
+        <button type="submit" class="btn primary" id="f-submit">Solve step by step</button>
         <button type="button" class="btn" id="f-random">🎲 Random function</button>
       </div>
     </form>
 
     <div id="user-steps"></div>
+
+    <!-- Solve-it-myself mode -->
+    <div id="practice" class="practice" hidden>
+      <div class="pr-stepper" id="pr-stepper"></div>
+      <div class="pr-main">
+        <aside class="pr-side" id="pr-side">
+          <div class="pr-fn" id="pr-fn"></div>
+          <div class="kicker" id="pr-kicker"></div>
+          <h3 id="pr-title"></h3>
+          <div class="rule" id="pr-instr"></div>
+          <div class="pr-feedback" id="pr-feedback" aria-live="polite"></div>
+        </aside>
+        <div class="pr-stage" id="pr-stage"></div>
+      </div>
+      <div class="pr-bar">
+        <button type="button" class="btn" id="pr-back">← Back</button>
+        <div class="pr-keys">
+          <span><kbd>Enter</kbd> check / next</span>
+          <span><kbd>Tab</kbd> next field</span>
+          <span><kbd>⇧</kbd><kbd>Enter</kbd> back</span>
+          <span><kbd>?</kbd> hint</span>
+        </div>
+        <button type="button" class="btn" id="pr-hint">💡 Hint</button>
+        <button type="button" class="btn" id="pr-show">Show me</button>
+        <button type="button" class="btn primary" id="pr-next">Next →</button>
+      </div>
+      <div class="pr-toast" id="pr-toast" aria-live="polite"></div>
+    </div>
   </section>
 
   <footer class="footer">
@@ -151,6 +187,7 @@
   <script src="js/qm.js"></script>
   <script src="js/scrolly.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/practice.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -398,7 +398,154 @@
     return fallback;
   }
 
-  const QM = { VARS, solve, parseList, randomSpec, toBits, termToExpr, joinExpr, matches, combine };
+  // ---- Boolean expression parser (for checking what the user types)
+  //   OR:  +  |      AND: juxtaposition, * · & .      NOT: postfix ' or prefix ~ ! ¬
+  function parseExpr(str, n) {
+    const vars = VARS.slice(0, n);
+    const s = String(str || '').replace(/[’‘`´′]/g, "'");
+    let i = 0;
+    const fail = (msg) => {
+      throw new Error(msg);
+    };
+    const peek = () => {
+      while (i < s.length && /\s/.test(s[i])) i++;
+      return s[i];
+    };
+    const startsFactor = (c) => c !== undefined && /[A-Za-z01(~!¬]/.test(c);
+
+    function expr() {
+      const a = [term()];
+      for (;;) {
+        const c = peek();
+        if (c === '+' || c === '|') {
+          i++;
+          a.push(term());
+        } else break;
+      }
+      return a.length === 1 ? a[0] : { t: 'or', a };
+    }
+    function term() {
+      const a = [factor()];
+      for (;;) {
+        const c = peek();
+        if (c === '*' || c === '·' || c === '&' || c === '.' || c === '⋅') {
+          i++;
+          a.push(factor());
+        } else if (startsFactor(c)) a.push(factor());
+        else break;
+      }
+      return a.length === 1 ? a[0] : { t: 'and', a };
+    }
+    function factor() {
+      let neg = 0;
+      let c = peek();
+      while (c === '~' || c === '!' || c === '¬') {
+        neg++;
+        i++;
+        c = peek();
+      }
+      let node = atom();
+      while (peek() === "'") {
+        neg++;
+        i++;
+      }
+      if (neg % 2) node = { t: 'not', a: node };
+      return node;
+    }
+    function atom() {
+      const c = peek();
+      if (c === undefined) fail('The expression ends too early.');
+      if (c === '(') {
+        i++;
+        const e = expr();
+        if (peek() !== ')') fail('A “)” is missing.');
+        i++;
+        return e;
+      }
+      if (c === '0' || c === '1') {
+        i++;
+        return { t: 'const', v: c === '1' };
+      }
+      if (/[A-Za-z]/.test(c)) {
+        const up = c.toUpperCase();
+        const v = vars.indexOf(up);
+        if (v < 0) fail(`There's no variable ${up} here — use ${vars.join(', ')}.`);
+        i++;
+        return { t: 'var', v };
+      }
+      fail(`Unexpected “${c}”.`);
+    }
+
+    if (!s.trim()) throw new Error('Type an expression first.');
+    const node = expr();
+    if (peek() !== undefined) fail(`Unexpected “${peek()}”.`);
+    return node;
+  }
+
+  function evalExpr(node, m, n) {
+    switch (node.t) {
+      case 'const': return node.v;
+      case 'var': return ((m >> (n - 1 - node.v)) & 1) === 1;
+      case 'not': return !evalExpr(node.a, m, n);
+      case 'and': return node.a.every((x) => evalExpr(x, m, n));
+      case 'or': return node.a.some((x) => evalExpr(x, m, n));
+    }
+    return false;
+  }
+
+  function literalOf(node) {
+    if (node.t === 'var') return { v: node.v, neg: false };
+    if (node.t === 'not' && node.a.t === 'var') return { v: node.a.v, neg: true };
+    return null;
+  }
+  // A single product (for SOP) or a single sum (for POS) as a list of literals, else null.
+  function literalsOf(node, form) {
+    const join = form === 'SOP' ? 'and' : 'or';
+    const unit = form === 'SOP' ? true : false;
+    if (node.t === 'const' && node.v === unit) return [];
+    const lit = literalOf(node);
+    if (lit) return [lit];
+    if (node.t === join) {
+      const lits = node.a.map(literalOf);
+      return lits.every(Boolean) ? lits : null;
+    }
+    return null;
+  }
+
+  // Is it written as an SOP / POS, and how big is it?
+  function analyzeExpr(node, form) {
+    if (node.t === 'const') return { ok: true, terms: 0, literals: 0 };
+    const outer = form === 'SOP' ? 'or' : 'and';
+    const parts = node.t === outer ? node.a : [node];
+    let literals = 0;
+    for (const p of parts) {
+      const l = literalsOf(p, form);
+      if (!l) return { ok: false };
+      literals += l.length;
+    }
+    return { ok: true, terms: parts.length, literals };
+  }
+
+  function exprToString(node, top) {
+    switch (node.t) {
+      case 'const': return node.v ? '1' : '0';
+      case 'var': return VARS[node.v];
+      case 'not':
+        return node.a.t === 'var' ? VARS[node.a.v] + "'" : '(' + exprToString(node.a) + ")'";
+      case 'and':
+        return node.a.map((x) => (x.t === 'or' ? '(' + exprToString(x) + ')' : exprToString(x))).join('');
+      case 'or': {
+        const s = node.a.map((x) => exprToString(x)).join(' + ');
+        return top === false ? '(' + s + ')' : s;
+      }
+    }
+    return '';
+  }
+
+  const QM = {
+    VARS, solve, parseList, randomSpec, toBits, termToExpr, joinExpr, matches, combine,
+    parseExpr, evalExpr, literalsOf, analyzeExpr, exprToString,
+  };
   root.QM = QM;
   if (typeof module !== 'undefined' && module.exports) module.exports = QM;
 })(typeof window !== 'undefined' ? window : globalThis);
