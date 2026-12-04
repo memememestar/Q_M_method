@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
   <title>The Quine–McCluskey Method</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -146,27 +148,32 @@
 
     <!-- Solve-it-myself mode -->
     <div id="practice" class="practice" hidden>
-      <div class="pr-stepper" id="pr-stepper"></div>
+      <div class="pr-top">
+        <div class="pr-stepper" id="pr-stepper"></div>
+        <button type="button" class="pr-close" id="pr-close" aria-label="Close practice">✕</button>
+      </div>
       <div class="pr-main">
         <aside class="pr-side" id="pr-side">
           <div class="pr-fn" id="pr-fn"></div>
           <div class="kicker" id="pr-kicker"></div>
           <h3 id="pr-title"></h3>
+          <button type="button" class="rule-toggle pr-rule-toggle" id="pr-rule-toggle" aria-expanded="true">Hide rule</button>
           <div class="rule" id="pr-instr"></div>
           <div class="pr-feedback" id="pr-feedback" aria-live="polite"></div>
         </aside>
         <div class="pr-stage" id="pr-stage"></div>
       </div>
+      <div class="pr-keypad" id="pr-keypad" hidden></div>
       <div class="pr-bar">
-        <button type="button" class="btn" id="pr-back">← Back</button>
+        <button type="button" class="btn" id="pr-back">←<span class="lbl"> Back</span></button>
         <div class="pr-keys">
           <span><kbd>Enter</kbd> check / next</span>
           <span><kbd>Tab</kbd> next field</span>
           <span><kbd>⇧</kbd><kbd>Enter</kbd> back</span>
           <span><kbd>?</kbd> hint</span>
         </div>
-        <button type="button" class="btn" id="pr-hint">💡 Hint</button>
-        <button type="button" class="btn" id="pr-show">Show me</button>
+        <button type="button" class="btn" id="pr-hint">💡<span class="lbl"> Hint</span></button>
+        <button type="button" class="btn" id="pr-show">Show<span class="lbl"> me</span></button>
         <button type="button" class="btn primary" id="pr-next">Next →</button>
       </div>
       <div class="pr-toast" id="pr-toast" aria-live="polite"></div>

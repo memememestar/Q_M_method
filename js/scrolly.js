@@ -12,8 +12,10 @@
 (function (root) {
   'use strict';
 
-  const NAV = 52;
+  // nav height comes from CSS (--nav), it is smaller on short landscape screens
+  const navH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav')) || 52;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phoneMQ = window.matchMedia('(max-width: 760px), (max-height: 520px) and (orientation: landscape)');
   let steps = [];
   let ticking = false;
 
@@ -23,14 +25,19 @@
   }
 
   function layout(st) {
-    const stageH = window.innerHeight - NAV;
+    // measure the sticky workspace itself (CSS gives it a stable height), not
+    // innerHeight, which changes whenever a phone's address bar slides in or out
+    const ws = st.sec.querySelector('.workspace');
+    const stageH = (ws && ws.offsetHeight) || window.innerHeight - navH();
     const perStep = new Map();
     st.beats.forEach((b) => perStep.set(b.step, (perStep.get(b.step) || 0) + 1));
     st.offsets = [];
     let y = 0;
+    // phones show the rule only on a step's first beat: give it time to be read
+    const introBoost = phoneMQ.matches ? 2.5 : 1;
     st.beats.forEach((b, i) => {
       st.offsets[i] = y;
-      y += b.len * pxPerBeat(perStep.get(b.step));
+      y += b.len * pxPerBeat(perStep.get(b.step)) * (st.stepStart[b.step] === i ? introBoost : 1);
     });
     st.length = st.offsets[st.offsets.length - 1];
     const tail = stageH * 0.4; // linger on the finished state a little
@@ -114,6 +121,7 @@
     const last = (st.stepStart[bt.step + 1] || st.beats.length) - 1;
     const total = last - first;
     const done = beat - first;
+    block.classList.toggle('intro', beat === first);
     block.querySelector('.progress i').style.width = (total ? (done / total) * 100 : 100) + '%';
     block.querySelector('.beat-count').textContent = total ? `· ${done}/${total}` : '';
     if (!initial) focus(st, beat);
@@ -153,10 +161,11 @@
     ticking = false;
     const y = window.scrollY;
     const vh = window.innerHeight;
+    const nav = navH();
     for (const st of steps) {
       const rect = st.sec.getBoundingClientRect();
       if (rect.bottom < -vh || rect.top > 2 * vh) continue; // far away: leave as is
-      const rel = -(rect.top - NAV);
+      const rel = -(rect.top - nav);
       // last beat whose offset we've scrolled past (binary search)
       let lo = 0, hi = st.offsets.length - 1;
       while (lo < hi) {
@@ -176,7 +185,14 @@
   }
 
   window.addEventListener('scroll', requestUpdate, { passive: true });
+  // Re-layout on real size changes (rotation, window resize), but not for the
+  // small height wobble of a phone's collapsing address bar.
+  let lastW = window.innerWidth, lastH = window.innerHeight;
   window.addEventListener('resize', () => {
+    const w = window.innerWidth, h = window.innerHeight;
+    if (w === lastW && Math.abs(h - lastH) < 140) return;
+    lastW = w;
+    lastH = h;
     steps.forEach(layout);
     requestUpdate();
   });
@@ -251,7 +267,7 @@
         const target = document.querySelector(a.getAttribute('href'));
         if (!target) return;
         e.preventDefault();
-        const top = target.getBoundingClientRect().top + window.scrollY - NAV;
+        const top = target.getBoundingClientRect().top + window.scrollY - navH();
         window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
       });
     });
@@ -261,7 +277,7 @@
   function scrollToBeat(sec, beat) {
     const st = steps.find((s) => s.sec === sec);
     if (!st) return;
-    const top = sec.getBoundingClientRect().top + window.scrollY - NAV;
+    const top = sec.getBoundingClientRect().top + window.scrollY - navH();
     window.scrollTo(0, top + st.offsets[Math.max(0, Math.min(beat, st.offsets.length - 1))] + 1);
   }
 

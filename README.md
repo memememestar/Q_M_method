@@ -25,6 +25,19 @@ In **Your turn** you can pick a mode:
   as you type it. Keys: `Enter` check / next step, `Tab` next field, `Shift+Enter` back,
   `?` hint, `Esc` clear selection. **Hint** and **Show me** help when you're stuck.
 
+## On phones
+
+The page has its own layouts for phones held upright and on their side:
+
+- **Portrait:** the step text sits on top and the two tables are stacked below it
+  (reading on top, writing underneath). The rule shows on each step's first beat, then
+  folds away. Tap **Rule** to bring it back.
+- **Landscape:** the text is a narrow column on the left with the two tables side by side,
+  like on a computer. The auto-scroll button moves to the bottom-left.
+- **Solve it myself** opens as a full-screen sheet (✕ closes it). Answers are typed on a
+  small keypad with only the keys that step needs (`0 1 X`, digits, `0 1 –`, or the
+  variable letters plus `'` and `+`), so the phone keyboard never covers the tables.
+
 ## Files
 
 - `index.html` — page structure

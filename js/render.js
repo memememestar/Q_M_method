@@ -607,7 +607,7 @@
               (s, i) => `
             <div class="tblock t-next" data-step="${i}">
               <div class="kicker">Step ${i + 1} of ${n} <span class="beat-count"></span></div>
-              <h3>${s.title}</h3>
+              <div class="t-head"><h3>${s.title}</h3><button type="button" class="rule-toggle" aria-expanded="false">Rule</button></div>
               <div class="rule">${s.rule}</div>
               <div class="hint"></div>
               <div class="progress"><i></i></div>
@@ -630,6 +630,14 @@
             .join('')}
         </div>
       </div>`;
+    // phones: the rule is collapsed after a step's first beat; this re-opens it
+    sec.addEventListener('click', (e) => {
+      const b = e.target.closest('.rule-toggle');
+      if (!b) return;
+      const open = b.closest('.tblock').classList.toggle('rule-open');
+      b.setAttribute('aria-expanded', String(open));
+      b.textContent = open ? 'Hide rule' : 'Rule';
+    });
     container.appendChild(sec);
     Scrolly.register(sec, flow);
   }

@@ -146,6 +146,7 @@
           setMode('watch');
           run();
         },
+        onClose: () => scrollToEl(form),
       });
       scrollToEl(practiceEl);
     } else {

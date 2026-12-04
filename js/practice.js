@@ -9,6 +9,8 @@
   'use strict';
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const coarse = window.matchMedia('(pointer: coarse)');
   const R = () => root.QMRender;
   let S = null; // current session state
   let els = null; // DOM refs
@@ -33,7 +35,12 @@
     // restart the entrance / shake animation
     void f.offsetWidth;
     f.classList.add('show');
-    if (kind === 'error') S.mistakes++;
+    if (kind === 'error') {
+      S.mistakes++;
+      if (coarse.matches && navigator.vibrate) navigator.vibrate(25);
+    }
+    if (html && isSheet()) setRuleOpen(false); // phones: once answering, the rule folds away
+    if (html) reveal(f); // on phones the side card scrolls: keep the message in view
   }
 
   function flash(el, kind) {
@@ -74,10 +81,18 @@
     if (!el) return;
     el.focus({ preventScroll: true });
     reveal(el);
+    if (coarse.matches) {
+      if (el.matches('.pr-stage input') && !el.readOnly) showKeypad(el);
+      else hideKeypad();
+    }
   }
 
   // Bring the whole practice panel on screen if part of it is hidden.
+  // Phones show practice as a full-screen sheet (position: fixed): nothing to fit.
+  const isSheet = () => els && getComputedStyle(els.root).position === 'fixed';
+
   function fitPanel() {
+    if (isSheet()) return;
     const r = els.root.getBoundingClientRect();
     const NAV = 52;
     if (r.top < NAV || r.bottom > window.innerHeight) {
@@ -162,7 +177,7 @@
     const api = {
       short: 'Truth table',
       title: 'Fill in the truth table',
-      instr: `For each row, read the function on the left: is the row's number listed? Type <b>1</b>, <b>0</b> or <b>X</b> for a don't-care. A correct answer jumps to the next row.`,
+      instr: `For each row, read the function in the blue box: is the row's number listed? Type <b>1</b>, <b>0</b> or <b>X</b> for a don't-care. A correct answer jumps to the next row.`,
       init(view) {
         let h = `<table class="qm-table truth pr-table"><thead><tr><th class="muted">#</th>${tr.vars
           .map((v) => `<th>${v}</th>`)
@@ -205,7 +220,7 @@
         const m = +f.dataset.m;
         focusEl(f);
         highlightFn([m]);
-        feedback(`Row ${m}: look for the number <b>${m}</b> in the function on the left. Is it in ${sop ? 'Σm' : 'ΠM'}(…), in d(…), or not listed at all?`, 'info');
+        feedback(`Row ${m}: look for the number <b>${m}</b> in the function (blue box). Is it in ${sop ? 'Σm' : 'ΠM'}(…), in d(…), or not listed at all?`, 'info');
       },
       solve() {
         inputs.forEach((inp) => {
@@ -1116,6 +1131,11 @@
       </div>`;
     card.classList.add('show');
     els.toast.classList.remove('show');
+    if (coarse.matches) {
+      hideKeypad();
+      document.activeElement && document.activeElement.blur && document.activeElement.blur();
+    }
+    requestAnimationFrame(() => reveal(card));
     confetti(card);
     $('[data-act="again"]', card).addEventListener('click', () => S.onAgain && S.onAgain());
     $('[data-act="watch"]', card).addEventListener('click', () => S.onWatch && S.onWatch());
@@ -1134,6 +1154,12 @@
       })
       .join('');
     $$('.pr-dot', els.stepper).forEach((b) => b.addEventListener('click', () => go(+b.dataset.i)));
+    const cur = $('.pr-dot.current', els.stepper);
+    if (cur) {
+      const sc = els.stepper;
+      const x = cur.offsetLeft - (sc.clientWidth - cur.offsetWidth) / 2;
+      sc.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
   }
 
   function updateBar() {
@@ -1157,6 +1183,8 @@
       els.stage.appendChild(v);
       S.views[i] = v;
       s.init(v);
+      // touch screens type with the on-screen keypad below, not the system keyboard
+      if (coarse.matches) $$('input', v).forEach((x) => x.setAttribute('inputmode', 'none'));
     }
     const view = S.views[i];
     if (prev && prev !== view) prev.hidden = true;
@@ -1168,6 +1196,8 @@
     els.kicker.textContent = `Step ${i + 1} of ${S.steps.length}`;
     els.title.textContent = s.title;
     els.instr.innerHTML = s.instr;
+    setRuleOpen(!s.complete); // rule first; a finished step folds it away (phones)
+    hideKeypad();
     els.sidecard.classList.remove('enter');
     void els.sidecard.offsetWidth;
     els.sidecard.classList.add('enter');
@@ -1188,6 +1218,7 @@
       if (s.complete) return;
       s.complete = true;
       s.doneMsg = msg;
+      if (coarse.matches) hideKeypad(); // nothing left to type in this step
       const i = S.steps.indexOf(s);
       if (i === S.maxIdx && i < S.steps.length - 1) S.maxIdx = i + 1;
       if (msg) feedback(msg, 'ok');
@@ -1196,7 +1227,7 @@
       dot && dot.classList.add('just-done');
       updateBar();
       if (!isFinal) {
-        toast(`<b>✓ Nice!</b> Press <kbd>Enter</kbd> for the next step`);
+        toast(coarse.matches ? `<b>✓ Nice!</b> Tap <b>Next →</b> to go on` : `<b>✓ Nice!</b> Press <kbd>Enter</kbd> for the next step`);
         setTimeout(() => S && S.steps[S.idx] === s && els.next.focus({ preventScroll: true }), 50);
       }
     };
@@ -1241,7 +1272,25 @@
       hint: $('#pr-hint'),
       show: $('#pr-show'),
       toast: $('#pr-toast'),
+      close: $('#pr-close'),
+      keypad: $('#pr-keypad'),
+      ruleToggle: $('#pr-rule-toggle'),
     };
+    els.close.addEventListener('click', () => {
+      const cb = S && S.onClose;
+      stop();
+      cb && cb();
+    });
+    els.ruleToggle.addEventListener('click', () => setRuleOpen(els.sidecard.classList.contains('rule-closed')));
+    initKeypad();
+    // the sheet follows the visible viewport (it shrinks if a system keyboard opens)
+    const fit = () => {
+      if (!isSheet() || !window.visualViewport) return els.root.style.removeProperty('--sheet-h');
+      els.root.style.setProperty('--sheet-h', window.visualViewport.height + 'px');
+    };
+    if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+    window.addEventListener('resize', fit);
+    els.fitSheet = fit;
     els.back.addEventListener('click', () => go(S.idx - 1));
     els.next.addEventListener('click', () => go(S.idx + 1));
     els.hint.addEventListener('click', () => {
@@ -1309,17 +1358,137 @@
       reveals: 0,
       onAgain: hooks && hooks.onAgain,
       onWatch: hooks && hooks.onWatch,
+      onClose: hooks && hooks.onClose,
     };
+    document.body.classList.add('pr-open');
     S.steps = buildSteps(tr);
     els.fn.innerHTML = fnHTML(tr);
     els.root.hidden = false;
+    els.fitSheet();
     S.idx = -1;
     go(0);
   }
 
   function stop() {
-    if (els) els.root.hidden = true;
+    if (els) {
+      els.root.hidden = true;
+      hideKeypad();
+    }
+    document.body.classList.remove('pr-open', 'practice-visible');
     S = null;
+  }
+
+  function setRuleOpen(open) {
+    els.sidecard.classList.toggle('rule-closed', !open);
+    els.ruleToggle.setAttribute('aria-expanded', String(open));
+    els.ruleToggle.textContent = open ? 'Hide rule' : 'Show rule';
+  }
+
+  // ---------- on-screen keypad (touch screens) ----------
+  // Every answer here is a handful of symbols, so a small keypad beats the phone's
+  // full keyboard: nothing jumps, nothing autocorrects, and the table stays visible.
+  let kpTarget = null;
+  let kpHideTimer = 0;
+
+  function keysFor(inp) {
+    const tr = S.tr;
+    if (inp.classList.contains('cell-in')) {
+      if (inp.closest('.truth')) return ['0', '1', 'X'];
+      return Array.from({ length: tr.n + 1 }, (_, i) => String(i));
+    }
+    if (inp.classList.contains('compose-in')) return ['0', '1', '–'];
+    const k = [...tr.vars, "'", '+'];
+    if (tr.form === 'POS' && inp.classList.contains('final-in')) k.push('(', ')');
+    return k;
+  }
+
+  function showKeypad(inp) {
+    clearTimeout(kpHideTimer);
+    if (kpTarget === inp && !els.keypad.hidden) return;
+    kpTarget = inp;
+    const enter = inp.classList.contains('compose-in') ? 'Add ↵' : '↵';
+    els.keypad.innerHTML =
+      keysFor(inp)
+        .map((k) => `<button type="button" class="kp-key" data-k="${k}">${k}</button>`)
+        .join('') +
+      `<button type="button" class="kp-key kp-fn" data-k="back" aria-label="Delete">⌫</button>` +
+      `<button type="button" class="kp-key kp-enter" data-k="enter" aria-label="Enter">${enter}</button>`;
+    els.keypad.dataset.kind = inp.className.split(' ')[0];
+    els.keypad.hidden = false;
+    // the stage just got shorter: keep the field on screen
+    requestAnimationFrame(() => reveal(inp));
+  }
+
+  function hideKeypad() {
+    if (!els || !els.keypad) return;
+    els.keypad.hidden = true;
+    kpTarget = null;
+  }
+
+  function press(k) {
+    const inp = kpTarget;
+    if (!inp || inp.readOnly || !document.body.contains(inp)) return;
+    if (isSheet() && !els.sidecard.classList.contains('rule-closed')) setRuleOpen(false); // started working
+    if (k === 'enter') {
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      return;
+    }
+    const v = inp.value;
+    const a = inp.selectionStart == null ? v.length : inp.selectionStart;
+    const b = inp.selectionEnd == null ? v.length : inp.selectionEnd;
+    let nv, pos;
+    if (k === 'back') {
+      if (a !== b) {
+        nv = v.slice(0, a) + v.slice(b);
+        pos = a;
+      } else if (a > 0) {
+        nv = v.slice(0, a - 1) + v.slice(a);
+        pos = a - 1;
+      } else return;
+    } else {
+      const max = +inp.getAttribute('maxlength') || Infinity;
+      if (max === 1) {
+        nv = k;
+        pos = 1;
+      } else {
+        nv = v.slice(0, a) + k + v.slice(b);
+        if (nv.length > max) return;
+        pos = a + k.length;
+      }
+    }
+    inp.value = nv;
+    try {
+      inp.setSelectionRange(pos, pos);
+    } catch (e) {}
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function initKeypad() {
+    const kp = els.keypad;
+    // keep focus in the field while tapping keys
+    kp.addEventListener('pointerdown', (e) => e.preventDefault());
+    kp.addEventListener('mousedown', (e) => e.preventDefault());
+    kp.addEventListener('click', (e) => {
+      const b = e.target.closest('.kp-key');
+      if (!b) return;
+      press(b.dataset.k);
+      b.classList.remove('tap');
+      void b.offsetWidth;
+      b.classList.add('tap');
+    });
+    const typable = (t) => t && t.matches && t.matches('.pr-stage input') && !t.readOnly;
+    els.stage.addEventListener('pointerup', (e) => {
+      if (coarse.matches && typable(e.target)) showKeypad(e.target);
+    });
+    els.root.addEventListener('focusin', (e) => {
+      if (coarse.matches && typable(e.target)) showKeypad(e.target);
+    });
+    els.root.addEventListener('focusout', () => {
+      clearTimeout(kpHideTimer);
+      kpHideTimer = setTimeout(() => {
+        if (!typable(document.activeElement)) hideKeypad();
+      }, 150);
+    });
   }
 
   root.Practice = { start, stop };
