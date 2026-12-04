@@ -1109,3 +1109,49 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
 
 /* a hidden step view must stay hidden, whatever display its layout class sets */
 .pr-view[hidden] { display: none !important; }
+
+/* ---------- practice: reading pane (the previous step's table stays, on the left) ---------- */
+.pr-stage.has-src {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+  overflow: hidden;
+}
+.pr-src[hidden] { display: none !important; }
+.pr-stage.has-src > .pr-src { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-height: 0; }
+.pr-stage.has-src > .pr-view { grid-column: 2; grid-row: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-bottom: 12px; }
+.pr-src-head { display: flex; align-items: center; gap: 10px; padding: 0 2px 10px; flex: none; }
+.pr-src-title { font-weight: 600; font-size: 14px; }
+.pr-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg-alt);
+  color: var(--muted);
+}
+.pr-src-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 12px; }
+.pr-src-body .qm-table { margin: 0 auto 12px; }
+.pr-snap { pointer-events: none; }
+.pr-snap .snap-val { font-family: var(--mono); color: var(--good); }
+.pr-snap .flash-good td, .pr-snap .row-new td { animation: none; }
+.pr-src .qm-table tr.src-active td { background: rgba(255, 204, 0, 0.32) !important; transition: background-color 0.2s; }
+.pr-src .qm-table tr.src-active td:first-child { box-shadow: inset 3px 0 0 #e0a800; }
+.pr-src td.tick .star { white-space: nowrap; font-weight: 600; }
+
+/* phone upright: reading pane on top, writing below */
+@media (max-width: 760px) and (min-height: 521px) {
+  .pr-stage.has-src { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr); gap: 10px; }
+  .pr-stage.has-src > .pr-src { grid-column: 1; grid-row: 1; border-bottom: 1px solid var(--line); }
+  .pr-stage.has-src > .pr-view { grid-column: 1; grid-row: 2; }
+  .pr-src-head { padding-bottom: 6px; }
+  .pr-src-body { padding-bottom: 6px; }
+}
+/* phone on its side: keep them side by side, a little tighter */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pr-stage.has-src { gap: 12px; }
+  .pr-src-head { padding-bottom: 4px; }
+}

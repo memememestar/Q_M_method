@@ -64,7 +64,7 @@
 
   // Scroll `el` into view inside the practice panel's own scroll area (never the page).
   function reveal(el) {
-    const sc = el && el.closest('.pr-col, .pr-stage, .pr-side');
+    const sc = el && el.closest('.pr-col, .pr-view.paned, .pr-stage, .pr-side');
     if (!sc || el.closest('.compose')) return; // the compose bar is sticky: always visible
     const r = el.getBoundingClientRect();
     const s = sc.getBoundingClientRect();
@@ -81,6 +81,7 @@
     if (!el) return;
     el.focus({ preventScroll: true });
     reveal(el);
+    srcHighlight(el);
     if (coarse.matches) {
       if (el.matches('.pr-stage input') && !el.readOnly) showKeypad(el);
       else hideKeypad();
@@ -270,6 +271,8 @@
 
     const api = {
       short: 'Count 1s',
+      source: () => ({ title: 'Truth table', prev: true }),
+      srcKey: (t) => (t.dataset.m != null ? `[data-src-m="${t.dataset.m}"]` : null),
       title: 'Count the 1s',
       instr: `Here is every ${tr.form === 'SOP' ? 'minterm' : 'maxterm'} we must cover, plus the don't-cares, in binary. Type how many <b>1s</b> each one has — that's its group. Only neighboring groups can merge.`,
       init(view) {
@@ -625,6 +628,8 @@
 
     const api = {
       short: 'Primes',
+      source: () => ({ title: 'All columns · ★ = never merged', html: columnsHTML() }),
+      srcKey: (t) => (t.dataset.i != null ? `[data-src-id="${tr.primes[+t.dataset.i].id}"]` : null),
       title: 'Write the prime implicants',
       instr: `The terms with ★ (from every column) are the <b>prime implicants</b>. Write each as a ${
         sop ? 'product: 1 → the variable, 0 → its complement, – → leave it out' : 'sum: 0 → the variable, 1 → its complement, – → leave it out'
@@ -676,6 +681,79 @@
     return api;
   }
 
+  // Every combining column, ★ on the terms that never merged (read-only).
+  function columnsHTML() {
+    const tr = S.tr;
+    const label = new Map(tr.primes.map((p) => [p.id, p.label]));
+    return tr.columns
+      .map((col, c) => {
+        let h = `<table class="qm-table col-table pr-table"><thead><tr><th colspan="3">Column ${c + 1}</th></tr></thead><tbody>`;
+        let g = -1;
+        for (const t of [...col].sort((a, b) => a.ones - b.ones)) {
+          if (t.ones !== g) {
+            g = t.ones;
+            h += `<tr class="grp"><td colspan="3">${plural(g, 'one', 'ones')}</td></tr>`;
+          }
+          const mark = t.checked ? '<span class="ok">✓</span>' : label.has(t.id) ? `<span class="star">★ ${label.get(t.id)}</span>` : '<span class="muted">★ d</span>';
+          h += `<tr data-src-id="${t.id}" class="${t.checked ? '' : 'is-unchecked'}"><td class="mins">${minsHTML(t.mins)}</td><td>${bits(t.bits)}</td><td class="tick">${mark}</td></tr>`;
+        }
+        return h + '</tbody></table>';
+      })
+      .join('');
+  }
+
+  // A frozen, read-only copy of a finished step's table.
+  function snapshot(view) {
+    const c = view.cloneNode(true);
+    c.className = 'pr-snap';
+    c.removeAttribute('hidden');
+    $$('[tabindex]', c).forEach((x) => x.removeAttribute('tabindex'));
+    $$('[id]', c).forEach((x) => x.removeAttribute('id'));
+    $$('input', c).forEach((inp) => {
+      const row = inp.closest('tr');
+      if (row) {
+        if (inp.dataset.m != null) row.dataset.srcM = inp.dataset.m;
+        if (inp.dataset.i != null) row.dataset.srcI = inp.dataset.i;
+      }
+      if (inp.classList.contains('expr-in')) return inp.remove(); // the pretty term next to it stays
+      const v = document.createElement('b');
+      v.className = 'snap-val';
+      v.textContent = inp.value;
+      inp.replaceWith(v);
+    });
+    $$('tr[data-i]', c).forEach((row) => (row.dataset.srcI = row.dataset.i));
+    return c;
+  }
+
+  function buildSource(s, i) {
+    if (!s.source) return null;
+    const def = s.source();
+    const pane = document.createElement('div');
+    pane.className = 'pr-src';
+    pane.innerHTML = `<div class="pr-src-head"><span class="pr-tag">Reading</span><span class="pr-src-title">${def.title}</span></div><div class="pr-src-body"></div>`;
+    const body = $('.pr-src-body', pane);
+    if (def.prev && S.views[i - 1]) body.appendChild(snapshot(S.views[i - 1]));
+    else body.innerHTML = def.html || '';
+    els.stage.prepend(pane);
+    return pane;
+  }
+
+  // Highlight, in the reading pane, what the focused field is about.
+  function srcHighlight(target) {
+    const s = S && S.steps[S.idx];
+    const pane = S && S.srcs[S.idx];
+    if (!s || !pane || !s.srcKey) return;
+    $$('.src-active', pane).forEach((x) => x.classList.remove('src-active'));
+    const sel = target && s.srcKey(target);
+    const row = sel && $(sel, pane);
+    if (!row) return;
+    row.classList.add('src-active');
+    const body = $('.pr-src-body', pane);
+    const r = row.getBoundingClientRect();
+    const b = body.getBoundingClientRect();
+    body.scrollTo({ top: body.scrollTop + (r.top + r.bottom) / 2 - (b.top + b.bottom) / 2, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
   // A chart; mode 'fill' | 'ess' | 'cover'
   function chartHTML(mode) {
     const tr = S.tr;
@@ -718,6 +796,11 @@
 
     const api = {
       short: 'Chart',
+      source: () => ({ title: 'Prime implicants', prev: true }),
+      srcKey: (t) => {
+        const row = t.closest('tr[data-i]');
+        return row ? `[data-src-i="${row.dataset.i}"]` : null;
+      },
       title: 'Build the prime implicant chart',
       instr: `Put an <b>×</b> where a prime implicant covers that ${tr.form === 'SOP' ? 'minterm' : 'maxterm'}: the column's binary matches the implicant's bits everywhere except the dashes. Click a cell, or move with the arrow keys and press Enter / Space.`,
       init(v) {
@@ -1187,7 +1270,30 @@
       if (coarse.matches) $$('input', v).forEach((x) => x.setAttribute('inputmode', 'none'));
     }
     const view = S.views[i];
+    const prevRect = prev && prev !== view && !prev.hidden ? prev.getBoundingClientRect() : null;
     if (prev && prev !== view) prev.hidden = true;
+
+    // reading pane: the previous step's table stays on screen, on the left
+    $$('.pr-src', els.stage).forEach((x) => (x.hidden = true));
+    if (S.srcs[i] === undefined) S.srcs[i] = buildSource(s, i);
+    const src = S.srcs[i];
+    els.stage.classList.toggle('has-src', !!src);
+    view.classList.toggle('paned', !!src);
+    if (src) {
+      src.hidden = false;
+      const snap = $('.pr-snap', src) || $('.pr-src-body > *', src);
+      if (dir === 'fwd' && prevRect && snap && !reduceMotion && snap.animate) {
+        // FLIP: start where the old table was, glide to the reading slot
+        const now = snap.getBoundingClientRect();
+        const dx = prevRect.left - now.left;
+        const dy = prevRect.top - now.top;
+        snap.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+          duration: 750,
+          easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+        });
+        $('.pr-src-head', src).animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: 750 });
+      }
+    }
     view.hidden = false;
     view.classList.remove('enter-fwd', 'enter-back');
     void view.offsetWidth;
@@ -1312,7 +1418,13 @@
       }).observe(root_);
     }
 
-    els.stage.addEventListener('focusin', (e) => reveal(e.target));
+    els.stage.addEventListener('focusin', (e) => {
+      reveal(e.target);
+      srcHighlight(e.target);
+    });
+    els.stage.addEventListener('pointerover', (e) => {
+      if (e.pointerType === 'mouse' && e.target.closest('.cell-btn')) srcHighlight(e.target);
+    });
 
     root_.addEventListener('keydown', (e) => {
       if (!S) return;
@@ -1352,6 +1464,7 @@
       tr,
       steps: [],
       views: [],
+      srcs: [],
       idx: 0,
       maxIdx: 0,
       mistakes: 0,
