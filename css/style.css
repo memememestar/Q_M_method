@@ -459,11 +459,6 @@ b { font-weight: 600; }
 .panel.p-tgt { transform: translateX(calc(100% + 24px)); opacity: 1; }
 .panel.p-out { transform: translateX(-70%); opacity: 0; pointer-events: none; }
 .panel.p-in { transform: translateX(calc(130% + 24px)); opacity: 0; pointer-events: none; }
-/* Hebrew: reading on the right, writing on the left, tables move right to left */
-:where([dir='rtl']) .panel { left: auto; right: 0; }
-:where([dir='rtl']) .panel.p-tgt { transform: translateX(calc(-100% - 24px)); }
-:where([dir='rtl']) .panel.p-out { transform: translateX(70%); }
-:where([dir='rtl']) .panel.p-in { transform: translateX(calc(-130% - 24px)); }
 
 .panel-head { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px; flex: none; }
 .panel-title { font-weight: 600; font-size: 15px; }
@@ -1181,8 +1176,12 @@ html[lang='he'] body {
 }
 [dir='rtl'] .map { direction: ltr; text-align: right; }
 [dir='rtl'] .result, [dir='rtl'] .final-preview { text-align: center; }
-/* the arrow between two columns points the way the work moves */
-[dir='rtl'] .arrow { display: inline-block; transform: scaleX(-1); }
+/* Tables and their animations run left to right in both languages: the reading table
+   on the left, the writing table on the right, new tables slide in from the right.
+   Only the row of tables is turned around; the Hebrew text inside each one stays RTL. */
+[dir='rtl'] .panels, [dir='rtl'] .cols, [dir='rtl'] .pr-cols, [dir='rtl'] .pr-stage.has-src { direction: ltr; }
+[dir='rtl'] .panels > *, [dir='rtl'] .cols > *, [dir='rtl'] .pr-cols > *, [dir='rtl'] .pr-stage.has-src > * { direction: rtl; }
+[dir='rtl'] .cols > .qm-table, [dir='rtl'] .pr-cols > .qm-table { direction: ltr; }
 /* Hebrew has no italics or capitals: emphasise with weight, drop the letter-spacing */
 html[lang='he'] i, html[lang='he'] em { font-style: normal; font-weight: 600; }
 html[lang='he'] .kicker, html[lang='he'] .label, html[lang='he'] .stack-title, html[lang='he'] .pr-tag,
@@ -1210,3 +1209,6 @@ html[lang='he'] .qm-table tr.grp td { text-transform: none; }
 }
 @media (hover: hover) { .lang-btn:hover { background: var(--bg-alt); } }
 html[lang='en'] .lang-btn { font-family: -apple-system, 'SF Hebrew', 'Arial Hebrew', 'Noto Sans Hebrew', sans-serif; }
+
+/* Excel download under the celebration buttons */
+.cele-excel { margin-top: 12px; }

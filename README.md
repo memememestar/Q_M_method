@@ -24,6 +24,9 @@ In **Your turn** you can pick a mode:
   prime implicants, chart, essentials, cover, final answer) and each answer is checked
   as you type it. Keys: `Enter` check / next step, `Tab` next field, `Shift+Enter` back,
   `?` hint, `Esc` clear selection. **Hint** and **Show me** help when you're stuck.
+  When you finish, **Download the tables (Excel)** saves every table of the solution as an
+  `.xlsx` workbook, one sheet per table: truth table, each combining column, prime
+  implicants, the chart and the answer.
 
 ## On phones
 
@@ -44,9 +47,10 @@ The **עברית / English** button in the top bar switches the whole page, incl
 walkthrough, the practice mode and the error messages. The choice is remembered, and a link
 can open straight in Hebrew: `https://memememestar.github.io/Q_M_method/?lang=he`.
 
-In Hebrew the page runs right to left: the text column is on the right and the tables move
-from right to left. The math itself stays left to right: bit strings, expressions, the
-columns `A B C D` and number lists read the same in both languages. Switching language while
+In Hebrew the text runs right to left and the text column is on the right. The tables and
+their animations stay left to right, exactly as in English: the reading table on the left,
+the writing table on the right. Bit strings, expressions and number lists read the same in
+both languages. Switching language while
 **Solve it myself** is open starts the exercise again in the new language.
 
 ## Files
@@ -57,6 +61,8 @@ columns `A B C D` and number lists read the same in both languages. Switching la
 - `js/render.js` — turns a solution into the step-by-step workspace
 - `js/scrolly.js` — scroll engine (pinned workspace, beats, auto-scroll player)
 - `js/practice.js` — "Solve it myself" mode: per-step checking, hints, keyboard flow
+- `js/export.js` — builds the Excel workbook from a solution
+- `js/xlsx.js` — tiny `.xlsx` writer (no library)
 - `js/app.js` — tutorial example, the "try your own" form and the language switch
 - `js/i18n.js` — language switching (`I18N.t`, `data-i18n`, right-to-left)
 - `js/lang-en.js`, `js/lang-he.js` — all page text, in English and Hebrew

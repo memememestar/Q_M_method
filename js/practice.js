@@ -1187,7 +1187,8 @@
       <div class="cele-actions">
         <button class="btn" type="button" data-act="again">${T('p.cele.again')}</button>
         <button class="btn" type="button" data-act="watch">${T('p.cele.watch')}</button>
-      </div>`;
+      </div>
+      <button class="btn small cele-excel" type="button" data-act="excel">${T('p.cele.excel')}</button>`;
     card.classList.add('show');
     els.toast.classList.remove('show');
     if (coarse.matches) {
@@ -1198,6 +1199,7 @@
     confetti(card);
     $('[data-act="again"]', card).addEventListener('click', () => S.onAgain && S.onAgain());
     $('[data-act="watch"]', card).addEventListener('click', () => S.onWatch && S.onWatch());
+    $('[data-act="excel"]', card).addEventListener('click', () => QMExport.download(tr));
     feedback(T('p.fin.found', tr.form), 'ok');
   }
 
