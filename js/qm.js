@@ -340,12 +340,14 @@
   }
 
   // ---- Input helpers
+  // messages come from the page's language files when they are loaded
+  const msg = (...a) => (typeof I18N !== 'undefined' ? I18N.t(...a) : a[0]);
 
   // Accepts "0, 1, 4-7  9" and also pasted forms like "Σm(1,2,3)".
   function parseList(str, size) {
     // Allow the notation characters (Σ m M Π d and brackets) but reject other letters.
     const stray = String(str || '').match(/[^\d,\s;\-–—()ΣΠmMd+]/);
-    if (stray) return { error: `Unexpected "${stray[0]}" — use numbers like 1, 4, 8-10.` };
+    if (stray) return { error: msg('q.stray', stray[0]) };
     const cleaned = String(str || '')
       .replace(/[–—]/g, '-')
       .replace(/[^\d,\s;\-]/g, ' ');
@@ -356,18 +358,18 @@
       if (range) {
         const a = +range[1];
         const b = +range[2];
-        if (a > b) return { error: `Range "${tok}" goes backwards.` };
+        if (a > b) return { error: msg('q.backwards', tok) };
         for (let m = a; m <= b; m++) out.add(m);
       } else if (/^\d+$/.test(tok)) {
         out.add(+tok);
       } else {
-        return { error: `Couldn't read "${tok}".` };
+        return { error: msg('q.unreadable', tok) };
       }
     }
     const values = [...out].sort(byNum);
     const bad = values.find((m) => m >= size);
     if (bad !== undefined) {
-      return { error: `${bad} is too large — with this many variables the terms go from 0 to ${size - 1}.` };
+      return { error: msg('q.tooLarge', bad, size - 1) };
     }
     return { values };
   }
@@ -454,11 +456,11 @@
     }
     function atom() {
       const c = peek();
-      if (c === undefined) fail('The expression ends too early.');
+      if (c === undefined) fail(msg('q.endsEarly'));
       if (c === '(') {
         i++;
         const e = expr();
-        if (peek() !== ')') fail('A “)” is missing.');
+        if (peek() !== ')') fail(msg('q.missingParen'));
         i++;
         return e;
       }
@@ -469,16 +471,16 @@
       if (/[A-Za-z]/.test(c)) {
         const up = c.toUpperCase();
         const v = vars.indexOf(up);
-        if (v < 0) fail(`There's no variable ${up} here — use ${vars.join(', ')}.`);
+        if (v < 0) fail(msg('q.noVar', up, vars.join(', ')));
         i++;
         return { t: 'var', v };
       }
-      fail(`Unexpected “${c}”.`);
+      fail(msg('q.unexpected', c));
     }
 
-    if (!s.trim()) throw new Error('Type an expression first.');
+    if (!s.trim()) throw new Error(msg('q.empty'));
     const node = expr();
-    if (peek() !== undefined) fail(`Unexpected “${peek()}”.`);
+    if (peek() !== undefined) fail(msg('q.unexpected', peek()));
     return node;
   }
 

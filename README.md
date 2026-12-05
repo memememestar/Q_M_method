@@ -38,6 +38,17 @@ The page has its own layouts for phones held upright and on their side:
   small keypad with only the keys that step needs (`0 1 X`, digits, `0 1 –`, or the
   variable letters plus `'` and `+`), so the phone keyboard never covers the tables.
 
+## Hebrew / עברית
+
+The **עברית / English** button in the top bar switches the whole page, including the
+walkthrough, the practice mode and the error messages. The choice is remembered, and a link
+can open straight in Hebrew: `https://memememestar.github.io/Q_M_method/?lang=he`.
+
+In Hebrew the page runs right to left: the text column is on the right and the tables move
+from right to left. The math itself stays left to right: bit strings, expressions, the
+columns `A B C D` and number lists read the same in both languages. Switching language while
+**Solve it myself** is open starts the exercise again in the new language.
+
 ## Files
 
 - `index.html` — page structure
@@ -46,7 +57,9 @@ The page has its own layouts for phones held upright and on their side:
 - `js/render.js` — turns a solution into the step-by-step workspace
 - `js/scrolly.js` — scroll engine (pinned workspace, beats, auto-scroll player)
 - `js/practice.js` — "Solve it myself" mode: per-step checking, hints, keyboard flow
-- `js/app.js` — tutorial example and the "try your own" form
+- `js/app.js` — tutorial example, the "try your own" form and the language switch
+- `js/i18n.js` — language switching (`I18N.t`, `data-i18n`, right-to-left)
+- `js/lang-en.js`, `js/lang-he.js` — all page text, in English and Hebrew
 - `feedback/` — screenshots of design feedback
 
 ## Older versions

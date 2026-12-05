@@ -28,14 +28,19 @@
     });
   }
 
+  const T = (...a) => I18N.t(...a);
+
   // ---------- tutorial ----------
   const sopTrace = QM.solve({ ...EXAMPLE, form: 'SOP' });
   const posTrace = QM.solve({ ...EXAMPLE, form: 'POS' });
   const nota = QMRender.notation(sopTrace);
   document.getElementById('example-notation').textContent = nota.sigma;
   document.getElementById('example-notation-pos').textContent = nota.pi;
-  QMRender.renderFlow(document.getElementById('sop-steps'), sopTrace);
-  QMRender.renderFlow(document.getElementById('pos-steps'), posTrace);
+  function renderTutorial() {
+    QMRender.renderFlow(document.getElementById('sop-steps'), sopTrace);
+    QMRender.renderFlow(document.getElementById('pos-steps'), posTrace);
+  }
+  renderTutorial();
 
   // ---------- user form ----------
   const form = document.getElementById('qm-form');
@@ -56,9 +61,9 @@
     const terms = QM.parseList(termsIn.value, size);
     if (terms.error) return { error: terms.error };
     const dcs = QM.parseList(dcsIn.value, size);
-    if (dcs.error) return { error: "Don't-cares: " + dcs.error };
+    if (dcs.error) return { error: T('form.errDcs', dcs.error) };
     const overlap = terms.values.filter((m) => dcs.values.includes(m));
-    if (overlap.length) return { error: `${overlap.join(', ')} can't be both a term and a don't-care.` };
+    if (overlap.length) return { error: T('form.errBoth', overlap.join(', ')) };
 
     let ones;
     if (radio('given') === 'min') {
@@ -73,7 +78,7 @@
   }
 
   function updatePreview() {
-    termsLabel.textContent = radio('given') === 'min' ? 'Minterms (rows where Y = 1)' : 'Maxterms (rows where Y = 0)';
+    termsLabel.innerHTML = T(radio('given') === 'min' ? 'form.termsMin' : 'form.termsMax');
     errorBox.textContent = '';
     if (!termsIn.value.trim() && !dcsIn.value.trim()) {
       preview.textContent = '';
@@ -82,7 +87,7 @@
     const r = readForm();
     if (r.error) {
       preview.textContent = '';
-      errorBox.textContent = r.error;
+      errorBox.innerHTML = r.error;
       return;
     }
     const tmp = QM.solve({ ...r.spec, form: 'SOP' });
@@ -97,7 +102,7 @@
   const practiceEl = document.getElementById('practice');
 
   function syncModeButton() {
-    submitBtn.textContent = radio('mode') === 'practice' ? 'Start solving ✎' : 'Solve step by step';
+    submitBtn.textContent = T(radio('mode') === 'practice' ? 'form.start' : 'form.solve');
   }
   form.addEventListener('change', syncModeButton);
 
@@ -116,38 +121,45 @@
     updatePreview();
   }
 
+  function startPractice(trace) {
+    Practice.start(trace, {
+      onAgain: () => {
+        randomize();
+        run();
+      },
+      onWatch: () => {
+        setMode('watch');
+        run();
+      },
+      onClose: () => scrollToEl(form),
+    });
+  }
+
   function setMode(mode) {
     form.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
     syncModeButton();
   }
 
+  let last = null; // what the user last solved, to rebuild it in another language
+
   function run() {
     const r = readForm();
     if (r.error) {
-      errorBox.textContent = r.error;
+      errorBox.innerHTML = r.error;
       return;
     }
     if (!termsIn.value.trim()) {
-      errorBox.textContent = 'Enter at least one term (or a range like 0-3).';
+      errorBox.textContent = T('form.errEmpty');
       return;
     }
     errorBox.textContent = '';
     const trace = QM.solve(r.spec);
+    last = { trace, mode: radio('mode') };
 
     if (radio('mode') === 'practice') {
       userSteps.innerHTML = '';
       Scrolly.prune();
-      Practice.start(trace, {
-        onAgain: () => {
-          randomize();
-          run();
-        },
-        onWatch: () => {
-          setMode('watch');
-          run();
-        },
-        onClose: () => scrollToEl(form),
-      });
+      startPractice(trace);
       scrollToEl(practiceEl);
     } else {
       Practice.stop();
@@ -164,6 +176,22 @@
 
   document.getElementById('f-random').addEventListener('click', randomize);
   syncModeButton();
+  updatePreview();
+
+  // ---------- language ----------
+  const langBtn = document.getElementById('lang-btn');
+  langBtn.addEventListener('click', () => I18N.set(I18N.lang === 'he' ? 'en' : 'he'));
+  document.addEventListener('langchange', () => {
+    const y = window.scrollY;
+    renderTutorial();
+    if (last && last.mode === 'watch' && userSteps.firstChild) QMRender.renderFlow(userSteps, last.trace);
+    if (last && last.mode === 'practice' && !practiceEl.hidden) startPractice(last.trace);
+    Scrolly.prune();
+    syncModeButton();
+    updatePreview();
+    window.scrollTo(0, y);
+    Scrolly.update();
+  });
 
   watchReveals(document);
   Scrolly.initPlayer();

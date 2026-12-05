@@ -270,7 +270,7 @@ b { font-weight: 600; }
 
 .pairs { max-width: 640px; margin: 16px auto 0; font-size: 15px; }
 .pairs summary { cursor: pointer; color: var(--accent); text-align: center; }
-.pairs ul { columns: 2 260px; padding-left: 20px; margin-top: 12px; }
+.pairs ul { columns: 2 260px; padding-inline-start: 20px; margin-top: 12px; }
 .pairs li { margin-bottom: 4px; break-inside: avoid; }
 .pairs .pair { font-family: var(--mono); font-size: 14px; }
 
@@ -306,7 +306,7 @@ b { font-weight: 600; }
   height: 14px;
   border-radius: 4px;
   vertical-align: -2px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   border: 1px solid var(--line);
 }
 .sw-target { background: var(--target); }
@@ -432,8 +432,9 @@ b { font-weight: 600; }
 .tblock .rule { background: var(--bg-alt); border-radius: var(--radius); padding: 16px 18px; font-size: 15px; line-height: 1.5; }
 .chapter.alt .tblock .rule { background: var(--card); }
 .hint {
-  border-left: 3px solid var(--accent);
-  padding: 2px 0 2px 14px;
+  border-inline-start: 3px solid var(--accent);
+  padding-block: 2px;
+  padding-inline: 14px 0;
   font-size: 16px;
   min-height: 3.2em;
 }
@@ -458,6 +459,11 @@ b { font-weight: 600; }
 .panel.p-tgt { transform: translateX(calc(100% + 24px)); opacity: 1; }
 .panel.p-out { transform: translateX(-70%); opacity: 0; pointer-events: none; }
 .panel.p-in { transform: translateX(calc(130% + 24px)); opacity: 0; pointer-events: none; }
+/* Hebrew: reading on the right, writing on the left, tables move right to left */
+:where([dir='rtl']) .panel { left: auto; right: 0; }
+:where([dir='rtl']) .panel.p-tgt { transform: translateX(calc(-100% - 24px)); }
+:where([dir='rtl']) .panel.p-out { transform: translateX(70%); }
+:where([dir='rtl']) .panel.p-in { transform: translateX(calc(-130% - 24px)); }
 
 .panel-head { display: flex; align-items: center; gap: 10px; padding: 0 4px 10px; flex: none; }
 .panel-title { font-weight: 600; font-size: 15px; }
@@ -524,7 +530,8 @@ b { font-weight: 600; }
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 16px 8px 8px;
+  padding-block: 8px;
+  padding-inline: 8px 16px;
   border-radius: 980px;
   background: color-mix(in srgb, var(--card) 85%, transparent);
   backdrop-filter: saturate(180%) blur(20px);
@@ -611,7 +618,7 @@ b { font-weight: 600; }
   flex: none;
   width: 36px;
   height: 36px;
-  margin-right: 10px;
+  margin-inline-end: 10px;
   border-radius: 50%;
   border: none;
   background: var(--bg-alt);
@@ -674,7 +681,8 @@ b { font-weight: 600; }
   flex: none;
   font: inherit;
   font-size: 13px;
-  padding: 5px 12px 5px 5px;
+  padding-block: 5px;
+  padding-inline: 5px 12px;
   border-radius: 980px;
   border: 1px solid transparent;
   background: transparent;
@@ -710,7 +718,7 @@ b { font-weight: 600; }
 }
 .pr-side {
   padding: 22px 22px 16px;
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -867,7 +875,7 @@ kbd {
   border-bottom-width: 2px;
   border-radius: 5px;
   background: var(--card);
-  margin-right: 3px;
+  margin-inline-end: 3px;
 }
 .btn:disabled { opacity: 0.4; cursor: default; filter: none; }
 #pr-next.pulse { animation: nextPulse 1.6s ease infinite; }
@@ -924,7 +932,7 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
 @media (max-width: 760px) {
   .qm-table th, .qm-table td { padding: 5px 9px; }
   .qm-table td.mins { font-size: 13px; }
-  .player { bottom: calc(12px + env(safe-area-inset-bottom)); padding: 6px 14px 6px 6px; gap: 10px; }
+  .player { bottom: calc(12px + env(safe-area-inset-bottom)); padding-block: 6px; padding-inline: 6px 14px; gap: 10px; }
   .player input[type='range'] { width: 110px; }
 }
 
@@ -951,7 +959,7 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
   .tblock .kicker { font-size: 12px; }
   .tblock h3 { font-size: 21px; }
   .tblock .rule { display: none; font-size: 14px; padding: 10px 12px; }
-  .hint { font-size: 15px; min-height: 0; padding-left: 12px; }
+  .hint { font-size: 15px; min-height: 0; padding-inline-start: 12px; }
   .hint .map { font-size: 12px; }
   .panel { width: 100%; height: calc(50% - 6px); bottom: auto; }
   .panel.p-src { transform: translateY(0); }
@@ -987,7 +995,7 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
   .tblock .kicker { font-size: 11px; }
   .tblock h3 { font-size: 18px; }
   .tblock .rule { display: none; font-size: 13px; padding: 8px 10px; line-height: 1.45; }
-  .hint { font-size: 14px; min-height: 0; padding-left: 10px; }
+  .hint { font-size: 14px; min-height: 0; padding-inline-start: 10px; }
   .hint .map { font-size: 12px; }
   .panel-head { padding-bottom: 4px; }
   .panel-title { font-size: 13px; }
@@ -1001,7 +1009,8 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
     left: max(12px, env(safe-area-inset-left));
     bottom: 8px;
     transform: none;
-    padding: 4px 12px 4px 4px;
+    padding-block: 4px;
+    padding-inline: 4px 12px;
     gap: 8px;
   }
   .player-label { display: none; }
@@ -1039,7 +1048,7 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
   .pr-stepper { padding: 8px 10px; gap: 4px; }
   .pr-dot { padding: 3px; font-size: 12px; }
   .pr-dot .t { display: none; }
-  .pr-dot.current { padding-right: 10px; }
+  .pr-dot.current { padding-inline-end: 10px; }
   .pr-dot.current .t { display: inline; }
 
   .pr-side { padding: 12px 14px; gap: 8px; overscroll-behavior: contain; }
@@ -1077,7 +1086,7 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
   .pr-bar { gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
   .pr-bar .btn { padding: 10px 14px; font-size: 15px; }
   .pr-bar .lbl, .pr-keys { display: none; }
-  #pr-next { margin-left: auto; }
+  #pr-next { margin-inline-start: auto; }
   .pr-toast { bottom: auto; top: calc(58px + env(safe-area-inset-top)); white-space: nowrap; transform: translate(-50%, -16px); z-index: 5; }
   .pr-toast.show { transform: translate(-50%, 0); }
   .pr-keypad { padding-bottom: 8px; }
@@ -1086,12 +1095,12 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
 /* sheet, portrait: explanation on top, work area below */
 @media (max-width: 760px) and (min-height: 521px) {
   .pr-main { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .pr-side { border-right: none; border-bottom: 1px solid var(--line); max-height: 36svh; }
+  .pr-side { border-inline-end: none; border-bottom: 1px solid var(--line); max-height: 36svh; }
 }
 
 /* sheet, landscape: explanation on the left, work area on the right */
 @media (max-height: 520px) and (orientation: landscape) {
-  .practice:not([hidden]) { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .practice:not([hidden]) { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
   .pr-main { grid-template-columns: minmax(210px, 32%) 1fr; }
   .pr-stepper { padding: 5px 10px; }
   .pr-close { width: 30px; height: 30px; font-size: 13px; }
@@ -1155,3 +1164,49 @@ body.practice-visible .player { opacity: 0; pointer-events: none; transform: tra
   .pr-stage.has-src { gap: 12px; }
   .pr-src-head { padding-bottom: 4px; }
 }
+
+
+/* =========================================================
+   Hebrew (right-to-left)
+   Direction comes from <html dir>. Everything mathematical stays left-to-right:
+   bit strings, expressions, notation, tables (columns A B C D and 0 1 2 … read
+   left to right in every language), number lists and the keypad.
+   ========================================================= */
+html[lang='he'] body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Hebrew', 'Arial Hebrew', 'Noto Sans Hebrew', 'Segoe UI', Arial, sans-serif;
+}
+.bits, .expr, .notation, .fn-big, .pr-fn-text, .petrick-line, .qm-table, .tt-grid, .result, .final-label, .final-preview, .preview, .merge-demo, bdi {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] .map { direction: ltr; text-align: right; }
+[dir='rtl'] .result, [dir='rtl'] .final-preview { text-align: center; }
+/* the arrow between two columns points the way the work moves */
+[dir='rtl'] .arrow { display: inline-block; transform: scaleX(-1); }
+/* Hebrew has no italics or capitals: emphasise with weight, drop the letter-spacing */
+html[lang='he'] i, html[lang='he'] em { font-style: normal; font-weight: 600; }
+html[lang='he'] .kicker, html[lang='he'] .label, html[lang='he'] .stack-title, html[lang='he'] .pr-tag,
+html[lang='he'] .panel-tag span, html[lang='he'] .eyebrow, html[lang='he'] .qm-table tr.grp td { letter-spacing: 0; }
+html[lang='he'] .hero h1, html[lang='he'] .chapter-head h2, html[lang='he'] .tblock h3, html[lang='he'] .step h3 { letter-spacing: -0.01em; }
+html[lang='he'] .qm-table tr.grp td { text-transform: none; }
+
+/* phone on its side: the auto-scroll pill sits under the text column, which is on the right */
+@media (max-height: 520px) and (orientation: landscape) {
+  [dir='rtl'] .player { left: auto; right: max(12px, env(safe-area-inset-right)); }
+  [dir='rtl'] .pr-toast { left: auto; right: calc(env(safe-area-inset-right) + 16%); transform: translate(50%, 16px); }
+  [dir='rtl'] .pr-toast.show { transform: translate(50%, 0); }
+}
+
+/* language switch */
+.lang-btn {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: 980px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+@media (hover: hover) { .lang-btn:hover { background: var(--bg-alt); } }
+html[lang='en'] .lang-btn { font-family: -apple-system, 'SF Hebrew', 'Arial Hebrew', 'Noto Sans Hebrew', sans-serif; }

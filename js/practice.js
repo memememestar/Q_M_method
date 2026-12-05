@@ -19,13 +19,15 @@
 
   const $ = (sel, ctx) => (ctx || document).querySelector(sel);
   const $$ = (sel, ctx) => [...(ctx || document).querySelectorAll(sel)];
-  const plural = (k, one, many) => `${k} ${k === 1 ? one : many || one + 's'}`;
+  const T = (...a) => I18N.t(...a);
+  const ltr = (x) => `<bdi dir="ltr">${x}</bdi>`;
+  const labelList = (list, sep) => ltr(list.map((q) => q.label).join(sep || ', '));
   const bits = (b) => R().bitsHTML(b);
   const expr = (s) => R().exprHTML(s);
 
   function minsHTML(mins) {
     const dc = new Set(S.tr.dcs);
-    return mins.map((m) => (dc.has(m) ? `<span class="dc">d${m}</span>` : m)).join(', ');
+    return ltr(mins.map((m) => (dc.has(m) ? `<span class="dc">d${m}</span>` : m)).join(', '));
   }
 
   function feedback(html, kind) {
@@ -143,9 +145,9 @@
 
     function why(m) {
       const exp = val(m);
-      if (exp === 'X') return `${m} is in d(…), so row ${m} is a don't-care: <b>X</b>.`;
-      if (sop) return exp === '1' ? `${m} is in Σm(…), so Y = <b>1</b>.` : `${m} isn't in Σm(…) or d(…), so Y = <b>0</b>.`;
-      return exp === '0' ? `${m} is in ΠM(…), so Y = <b>0</b>.` : `${m} isn't in ΠM(…) or d(…), so Y = <b>1</b>.`;
+      if (exp === 'X') return T('p.tt.whyDc', m);
+      const list = sop ? 'Σm' : 'ΠM';
+      return exp === (sop ? '1' : '0') ? T('p.tt.whyIn', m, list, exp) : T('p.tt.whyOut', m, list, exp);
     }
 
     function check(inp) {
@@ -153,13 +155,13 @@
       const v = inp.value.trim().toUpperCase();
       if (!v) return;
       if (!['0', '1', 'X'].includes(v)) {
-        feedback('Type <b>0</b>, <b>1</b> or <b>X</b> (for a don\'t-care).', 'error');
+        feedback(T('p.tt.badChar'), 'error');
         flash(inp, 'bad');
         inp.select();
         return;
       }
       if (v !== val(m)) {
-        feedback(`Row ${m}: not ${v}. ${why(m)}`, 'error');
+        feedback(T('p.tt.wrong', m, v, why(m)), 'error');
         flash(inp, 'bad');
         inp.select();
         return;
@@ -170,21 +172,21 @@
       const rowCls = v === 'X' ? 'is-dc' : v === (sop ? '1' : '0') ? 'is-target' : '';
       if (rowCls) inp.closest('tr').classList.add(rowCls);
       left--;
-      if (left === 0) return api.done(`Truth table complete.`);
+      if (left === 0) return api.done(T('p.tt.done'));
       const next = inputs.find((x) => !x.readOnly && +x.dataset.m > m) || inputs.find((x) => !x.readOnly);
       focusEl(next);
     }
 
     const api = {
-      short: 'Truth table',
-      title: 'Fill in the truth table',
-      instr: `For each row, read the function in the blue box: is the row's number listed? Type <b>1</b>, <b>0</b> or <b>X</b> for a don't-care. A correct answer jumps to the next row.`,
+      short: T('p.tt.short'),
+      title: T('p.tt.title'),
+      instr: T('p.tt.instr'),
       init(view) {
         let h = `<table class="qm-table truth pr-table"><thead><tr><th class="muted">#</th>${tr.vars
           .map((v) => `<th>${v}</th>`)
           .join('')}<th class="out">Y</th></tr></thead><tbody>`;
         for (let m = 0; m < tr.size; m++) {
-          h += `<tr><td class="muted">${m}</td>${[...QM.toBits(m, tr.n)].map((c) => `<td>${c}</td>`).join('')}<td class="out"><input class="cell-in" data-m="${m}" maxlength="1" autocomplete="off" spellcheck="false" aria-label="Y for row ${m}"></td></tr>`;
+          h += `<tr><td class="muted">${m}</td>${[...QM.toBits(m, tr.n)].map((c) => `<td>${c}</td>`).join('')}<td class="out"><input class="cell-in" data-m="${m}" maxlength="1" autocomplete="off" spellcheck="false" aria-label="${T('p.tt.aria', m)}"></td></tr>`;
         }
         view.innerHTML = h + '</tbody></table>';
         inputs = $$('input', view);
@@ -201,7 +203,7 @@
               e.preventDefault();
               e.stopPropagation();
               if (inp.value) check(inp);
-              else feedback(`Row ${m}: type 0, 1 or X.`, 'info');
+              else feedback(T('p.tt.empty', m), 'info');
             }
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
               e.preventDefault();
@@ -221,7 +223,7 @@
         const m = +f.dataset.m;
         focusEl(f);
         highlightFn([m]);
-        feedback(`Row ${m}: look for the number <b>${m}</b> in the function (blue box). Is it in ${sop ? 'Σm' : 'ΠM'}(…), in d(…), or not listed at all?`, 'info');
+        feedback(T('p.tt.hint', m, sop ? 'Σm' : 'ΠM'), 'info');
       },
       solve() {
         inputs.forEach((inp) => {
@@ -232,7 +234,7 @@
         });
       },
       onEnter() {
-        feedback(`${plural(left, 'row')} still empty.`, 'info');
+        feedback(T('p.tt.left', left), 'info');
         api.focus();
       },
     };
@@ -253,7 +255,7 @@
       const b = QM.toBits(m, tr.n);
       const k = [...b].filter((c) => c === '1').length;
       if (!/^\d$/.test(v) || +v !== k) {
-        feedback(`Count the 1s in ${bits(b)} again.`, 'error');
+        feedback(T('p.grp.wrong', bits(b)), 'error');
         flash(inp, 'bad');
         inp.select();
         return;
@@ -261,24 +263,24 @@
       inp.readOnly = true;
       inp.classList.add('ok');
       const chip = inp.parentElement.nextElementSibling;
-      chip.innerHTML = `→ group ${k}`;
+      chip.innerHTML = T('p.grp.chip', k);
       chip.classList.add('show');
       left--;
-      if (left === 0) return api.done(`Every term is in its group.`);
+      if (left === 0) return api.done(T('p.grp.done'));
       const next = inputs.find((x) => !x.readOnly && +x.dataset.i > +inp.dataset.i) || inputs.find((x) => !x.readOnly);
       focusEl(next);
     }
 
     const api = {
-      short: 'Count 1s',
-      source: () => ({ title: 'Truth table', prev: true }),
+      short: T('p.grp.short'),
+      source: () => ({ title: T('p.grp.src'), prev: true }),
       srcKey: (t) => (t.dataset.m != null ? `[data-src-m="${t.dataset.m}"]` : null),
-      title: 'Count the 1s',
-      instr: `Here is every ${tr.form === 'SOP' ? 'minterm' : 'maxterm'} we must cover, plus the don't-cares, in binary. Type how many <b>1s</b> each one has — that's its group. Only neighboring groups can merge.`,
+      title: T('p.grp.title'),
+      instr: T('p.grp.instr', tr.form === 'SOP'),
       init(view) {
-        let h = `<table class="qm-table pr-table"><thead><tr><th>Term</th><th>${tr.vars.join(' ')}</th><th># of 1s</th><th></th></tr></thead><tbody>`;
+        let h = `<table class="qm-table pr-table"><thead><tr><th>${T('r.p.term')}</th><th>${tr.vars.join(' ')}</th><th>${T('p.grp.head')}</th><th></th></tr></thead><tbody>`;
         all.forEach((m, i) => {
-          h += `<tr><td>${dc.has(m) ? `<span class="dc">d${m}</span>` : 'm' + m}</td><td>${bits(QM.toBits(m, tr.n))}</td><td><input class="cell-in" data-m="${m}" data-i="${i}" maxlength="1" inputmode="numeric" autocomplete="off" aria-label="number of ones in ${m}"></td><td class="chip"></td></tr>`;
+          h += `<tr><td>${dc.has(m) ? `<span class="dc">d${m}</span>` : 'm' + m}</td><td>${bits(QM.toBits(m, tr.n))}</td><td><input class="cell-in" data-m="${m}" data-i="${i}" maxlength="1" inputmode="numeric" autocomplete="off" aria-label="${T('p.grp.aria', m)}"></td><td class="chip"></td></tr>`;
         });
         view.innerHTML = h + '</tbody></table>';
         inputs = $$('input', view);
@@ -302,7 +304,7 @@
         const f = inputs.find((x) => !x.readOnly);
         if (!f) return;
         focusEl(f);
-        feedback(`Look at ${bits(QM.toBits(+f.dataset.m, tr.n))} and count only the <b>1</b> digits.`, 'info');
+        feedback(T('p.grp.hint', bits(QM.toBits(+f.dataset.m, tr.n))), 'info');
       },
       solve() {
         inputs.forEach((inp) => {
@@ -313,7 +315,7 @@
         });
       },
       onEnter() {
-        feedback(`${plural(left, 'term')} left to count.`, 'info');
+        feedback(T('p.grp.left', left), 'info');
         api.focus();
       },
     };
@@ -341,7 +343,7 @@
       pending = null;
       renderSel();
       compose.classList.remove('open');
-      composeLabel.innerHTML = 'Pick two terms from <b>neighboring</b> groups.';
+      composeLabel.innerHTML = T('p.cmb.pick');
       composeIn.value = '';
     }
 
@@ -358,15 +360,13 @@
       sel.push(t);
       renderSel();
       if (sel.length < 2) {
-        composeLabel.innerHTML = `${minsHTML(t.mins)} = ${bits(t.bits)} — now pick a term from a neighboring group.`;
+        composeLabel.innerHTML = T('p.cmb.pickSecond', minsHTML(t.mins), bits(t.bits));
         return;
       }
       const [a, b] = [...sel].sort((x, y) => x.ones - y.ones);
       if (Math.abs(a.ones - b.ones) !== 1) {
         feedback(
-          a.ones === b.ones
-            ? `Both have ${plural(a.ones, 'one', 'ones')} — terms in the same group always differ in at least 2 bits. Compare with the <b>next</b> group.`
-            : `Only <b>neighboring</b> groups can merge: these have ${a.ones} and ${b.ones} ones.`,
+          a.ones === b.ones ? T('p.cmb.sameGroup', a.ones) : T('p.cmb.notNeighbors', a.ones, b.ones),
           'error'
         );
         sel.forEach((x) => flash(rowOf(x), 'bad'));
@@ -377,7 +377,7 @@
         const diffs = [...a.bits].filter((c, i) => c !== b.bits[i]).length;
         const dash = [...a.bits].some((c, i) => (c === '-') !== (b.bits[i] === '-'));
         feedback(
-          `${bits(a.bits)} and ${bits(b.bits)} can't merge: ${dash ? 'their dashes are in different places' : `they differ in ${diffs} bits`}.`,
+          T('p.cmb.cant', bits(a.bits), bits(b.bits), dash, diffs),
           'error'
         );
         sel.forEach((x) => flash(rowOf(x), 'bad'));
@@ -387,7 +387,7 @@
       composeLabel.innerHTML = `${bits(a.bits)} + ${bits(b.bits)} =`;
       compose.classList.add('open');
       composeIn.value = '';
-      composeIn.placeholder = 'e.g. ' + '0'.repeat(tr.n - 2) + '-1';
+      composeIn.placeholder = T('p.cmb.eg') + '0'.repeat(tr.n - 2) + '-1';
       focusEl(composeIn);
     }
 
@@ -395,13 +395,13 @@
       if (!pending) return;
       const v = composeIn.value.replace(/\s/g, '').replace(/[–—_xX]/g, '-');
       if (v.length !== tr.n || /[^01-]/.test(v)) {
-        feedback(`Type ${tr.n} characters: 0, 1 or – (a dash, the minus key).`, 'error');
+        feedback(T('p.cmb.format', tr.n), 'error');
         flash(composeIn, 'bad');
         return;
       }
       const { a, b, res } = pending;
       if (v !== res) {
-        feedback(`Not quite. Copy the bits that are the same, and put <b>–</b> where ${bits(a.bits)} and ${bits(b.bits)} differ.`, 'error');
+        feedback(T('p.cmb.wrong', bits(a.bits), bits(b.bits)), 'error');
         flash(composeIn, 'bad');
         composeIn.select();
         return;
@@ -409,11 +409,11 @@
       tick(a);
       tick(b);
       if (found.has(res)) {
-        feedback(`${bits(res)} is already in the new column — just tick ✓ both and move on.`, 'info');
+        feedback(T('p.cmb.dup', bits(res)), 'info');
         flash($(`tr[data-bits="${res}"]`, rightBody), 'hint');
       } else {
         addRight(expected.get(res));
-        feedback(`✓ ${bits(res)} goes into column ${r.from + 2}.`, 'ok');
+        feedback(T('p.cmb.added', bits(res), r.from + 2), 'ok');
       }
       const focusBack = rowOf(b);
       clearSel();
@@ -436,7 +436,7 @@
       for (const x of terms) {
         if (x.ones !== g) {
           g = x.ones;
-          h += `<tr class="grp"><td colspan="2">${plural(g, 'one', 'ones')}</td></tr>`;
+          h += `<tr class="grp"><td colspan="2">${T('r.p.groupOnes', g)}</td></tr>`;
         }
         h += `<tr data-bits="${x.bits}" class="${x === t ? 'row-new' : ''}"><td class="mins">${minsHTML(x.mins)}</td><td>${bits(x.bits)}</td></tr>`;
       }
@@ -458,17 +458,13 @@
         $(`tr[data-id="${t.id}"] .tick`, view).innerHTML = '<span class="star pop">★</span>';
         rowOf(t).classList.add('is-unchecked');
       });
-      api.done(`Column ${r.from + 2} is complete. Terms without ✓ got a ★ — they're prime implicants.`);
+      api.done(T('p.cmb.done', r.from + 2));
     }
 
     const api = {
-      short: `Round ${roundIndex + 1}`,
-      title: `Combine neighbors — round ${roundIndex + 1}`,
-      instr:
-        (roundIndex === 0
-          ? `Pick two terms from <b>neighboring</b> groups (click, or Tab to a row and press Enter). If they differ in exactly one bit, type the merged term with a <b>–</b> where they differ.`
-          : `Same as before, one level up: terms merge only if their dashes are in <b>the same places</b> and they differ in exactly one other bit.`) +
-        ` Every term that merges gets a ✓ — even if the result is already written. <span class="muted">Esc clears the selection.</span>`,
+      short: T('p.cmb.short', roundIndex + 1),
+      title: T('p.cmb.title', roundIndex + 1),
+      instr: T(roundIndex === 0 ? 'p.cmb.instr1' : 'p.cmb.instr2') + T('p.cmb.instrTail'),
       init(v) {
         view = v;
         view.classList.add('split-view'); // each column scrolls on its own
@@ -477,9 +473,9 @@
           if (!groups.has(t.ones)) groups.set(t.ones, []);
           groups.get(t.ones).push(t);
         });
-        let lh = `<table class="qm-table col-table pr-table"><thead><tr><th colspan="3">Column ${r.from + 1}</th></tr></thead><tbody>`;
+        let lh = `<table class="qm-table col-table pr-table"><thead><tr><th colspan="3">${T('r.p.colShort', r.from + 1)}</th></tr></thead><tbody>`;
         for (const [k, list] of groups) {
-          lh += `<tr class="grp"><td colspan="3">${plural(k, 'one', 'ones')}</td></tr>`;
+          lh += `<tr class="grp"><td colspan="3">${T('r.p.groupOnes', k)}</td></tr>`;
           for (const t of list) {
             lh += `<tr class="term-row" tabindex="0" data-id="${t.id}"><td class="mins">${minsHTML(t.mins)}</td><td>${bits(t.bits)}</td><td class="tick"></td></tr>`;
           }
@@ -488,13 +484,13 @@
         view.innerHTML = `
           <div class="compose" aria-live="polite">
             <span class="compose-label"></span>
-            <input class="compose-in" maxlength="${tr.n + 2}" autocomplete="off" spellcheck="false" aria-label="merged term">
-            <button class="btn small compose-ok" type="button">Add ↵</button>
+            <input class="compose-in" dir="ltr" maxlength="${tr.n + 2}" autocomplete="off" spellcheck="false" aria-label="${T('p.cmb.aria')}">
+            <button class="btn small compose-ok" type="button">${T('p.add')}</button>
           </div>
           <div class="pr-cols">
             <div class="pr-col">${lh}</div>
             <div class="arrow">→</div>
-            <div class="pr-col"><table class="qm-table col-table pr-table"><thead><tr><th colspan="2">Column ${r.from + 2}</th></tr></thead><tbody class="right-body"><tr class="empty-row"><td colspan="2" class="muted">empty</td></tr></tbody></table></div>
+            <div class="pr-col"><table class="qm-table col-table pr-table"><thead><tr><th colspan="2">${T('r.p.colShort', r.from + 2)}</th></tr></thead><tbody class="right-body"><tr class="empty-row"><td colspan="2" class="muted">${T('p.cmb.empty')}</td></tr></tbody></table></div>
           </div>`;
         rightBody = $('.right-body', view);
         compose = $('.compose', view);
@@ -542,7 +538,7 @@
         flash(rowOf(p.b), 'hint');
         focusEl(rowOf(p.a));
         feedback(
-          `${m.newOnes.length ? plural(m.newOnes.length, 'new term') + ' still missing. ' : ''}Try ${minsHTML(p.a.mins)} with ${minsHTML(p.b.mins)}.`,
+          (m.newOnes.length ? T('p.cmb.missing', m.newOnes.length) : '') + T('p.cmb.try', minsHTML(p.a.mins), minsHTML(p.b.mins)),
           'info'
         );
       },
@@ -558,12 +554,10 @@
       onEnter() {
         const m = missing();
         if (m.newOnes.length) {
-          feedback(`Not done yet: ${plural(m.newOnes.length, 'merged term')} still missing. Keep comparing neighboring groups, top to bottom.`, 'info');
+          feedback(T('p.cmb.notDone', m.newOnes.length), 'info');
         } else if (m.ticks.length) {
           feedback(
-            `All new terms are written, but ${m.ticks.map((t) => minsHTML(t.mins)).join('; ')} can still merge with something. Find ${
-              m.ticks.length === 1 ? 'its partner' : 'their partners'
-            } to tick ✓.`,
+            T('p.cmb.needTick', m.ticks.map((t) => minsHTML(t.mins)).join('; '), m.ticks.length === 1),
             'info'
           );
         }
@@ -590,7 +584,7 @@
       }
       const lits = QM.literalsOf(node, tr.form);
       if (!lits) {
-        feedback(sop ? `Write a single <b>product</b>, like ${expr("AB'D")}.` : `Write a single <b>sum</b>, like ${expr("A + B' + D")}.`, 'error');
+        feedback(T('p.pi.notOne', sop, ltr(expr(sop ? "AB'D" : "A + B' + D"))), 'error');
         flash(inp, 'bad');
         return;
       }
@@ -601,17 +595,17 @@
         const wantNeg = sop ? c === '0' : c === '1';
         const want = expr(wantNeg ? name + "'" : name);
         if (c === '-' && have.has(v)) {
-          feedback(`Leave out ${name}: its bit is <b>–</b>.`, 'error');
+          feedback(T('p.pi.leaveOut', name), 'error');
           flash(inp, 'bad');
           return;
         }
         if (c !== '-' && !have.has(v)) {
-          feedback(`${name} is missing — its bit is <b>${c}</b>, so it becomes ${want}.`, 'error');
+          feedback(T('p.pi.missingVar', name, c, want), 'error');
           flash(inp, 'bad');
           return;
         }
         if (c !== '-' && have.get(v) !== wantNeg) {
-          feedback(`${name}'s bit is <b>${c}</b>, so it should be ${want}${sop ? '' : ' (in POS, 0 → the variable, 1 → its complement)'}.`, 'error');
+          feedback(T('p.pi.wrongVar', name, c, want, sop), 'error');
           flash(inp, 'bad');
           return;
         }
@@ -621,25 +615,21 @@
       inp.nextElementSibling.innerHTML = expr(p.expr);
       inp.nextElementSibling.classList.add('show');
       left--;
-      if (left === 0) return api.done(`All prime implicants written.`);
+      if (left === 0) return api.done(T('p.pi.done'));
       const next = inputs.find((x) => !x.readOnly && +x.dataset.i > +inp.dataset.i) || inputs.find((x) => !x.readOnly);
       focusEl(next);
     }
 
     const api = {
-      short: 'Primes',
-      source: () => ({ title: 'All columns · ★ = never merged', html: columnsHTML() }),
+      short: T('p.pi.short'),
+      source: () => ({ title: T('p.pi.src'), html: columnsHTML() }),
       srcKey: (t) => (t.dataset.i != null ? `[data-src-id="${tr.primes[+t.dataset.i].id}"]` : null),
-      title: 'Write the prime implicants',
-      instr: `The terms with ★ (from every column) are the <b>prime implicants</b>. Write each as a ${
-        sop ? 'product: 1 → the variable, 0 → its complement, – → leave it out' : 'sum: 0 → the variable, 1 → its complement, – → leave it out'
-      }. Type a complement with <b>'</b> (A' = ${expr("A'")}).`,
+      title: T('p.pi.title'),
+      instr: T('p.pi.instr', sop, expr("A'")),
       init(view) {
-        let h = `<table class="qm-table pr-table"><thead><tr><th></th><th>Covers</th><th>${tr.vars.join(' ')}</th><th>${sop ? 'Product' : 'Sum'}</th></tr></thead><tbody>`;
+        let h = `<table class="qm-table pr-table"><thead><tr><th></th><th>${T('p.pi.covers')}</th><th>${tr.vars.join(' ')}</th><th>${T('p.pi.head', sop)}</th></tr></thead><tbody>`;
         tr.primes.forEach((p, i) => {
-          h += `<tr><td><b>${p.label}</b></td><td class="mins">${minsHTML(p.mins)}</td><td>${bits(p.bits)}</td><td class="expr-cell"><input class="expr-in" data-i="${i}" autocomplete="off" spellcheck="false" placeholder="${
-            sop ? "e.g. AB'" : "e.g. A + B'"
-          }" aria-label="term for ${p.label}"><span class="pretty"></span></td></tr>`;
+          h += `<tr><td><b>${p.label}</b></td><td class="mins">${minsHTML(p.mins)}</td><td>${bits(p.bits)}</td><td class="expr-cell"><input class="expr-in" dir="ltr" data-i="${i}" autocomplete="off" spellcheck="false" placeholder="${T('p.pi.ph', sop)}" aria-label="${T('p.pi.aria', p.label)}"><span class="pretty"></span></td></tr>`;
         });
         view.innerHTML = h + '</tbody></table>';
         inputs = $$('input', view);
@@ -663,7 +653,7 @@
         const p = tr.primes[+f.dataset.i];
         focusEl(f);
         const firstVar = [...p.bits].findIndex((c) => c !== '-');
-        feedback(`${p.label} = ${bits(p.bits)}. Go bit by bit: ${tr.vars[firstVar]} is <b>${p.bits[firstVar]}</b>, so…`, 'info');
+        feedback(T('p.pi.hint', p.label, bits(p.bits), tr.vars[firstVar], p.bits[firstVar]), 'info');
       },
       solve() {
         inputs.forEach((inp) => {
@@ -674,7 +664,7 @@
         });
       },
       onEnter() {
-        feedback(`${plural(left, 'term')} left to write.`, 'info');
+        feedback(T('p.pi.left', left), 'info');
         api.focus();
       },
     };
@@ -687,12 +677,12 @@
     const label = new Map(tr.primes.map((p) => [p.id, p.label]));
     return tr.columns
       .map((col, c) => {
-        let h = `<table class="qm-table col-table pr-table"><thead><tr><th colspan="3">Column ${c + 1}</th></tr></thead><tbody>`;
+        let h = `<table class="qm-table col-table pr-table"><thead><tr><th colspan="3">${T('r.p.colShort', c + 1)}</th></tr></thead><tbody>`;
         let g = -1;
         for (const t of [...col].sort((a, b) => a.ones - b.ones)) {
           if (t.ones !== g) {
             g = t.ones;
-            h += `<tr class="grp"><td colspan="3">${plural(g, 'one', 'ones')}</td></tr>`;
+            h += `<tr class="grp"><td colspan="3">${T('r.p.groupOnes', g)}</td></tr>`;
           }
           const mark = t.checked ? '<span class="ok">✓</span>' : label.has(t.id) ? `<span class="star">★ ${label.get(t.id)}</span>` : '<span class="muted">★ d</span>';
           h += `<tr data-src-id="${t.id}" class="${t.checked ? '' : 'is-unchecked'}"><td class="mins">${minsHTML(t.mins)}</td><td>${bits(t.bits)}</td><td class="tick">${mark}</td></tr>`;
@@ -730,7 +720,7 @@
     const def = s.source();
     const pane = document.createElement('div');
     pane.className = 'pr-src';
-    pane.innerHTML = `<div class="pr-src-head"><span class="pr-tag">Reading</span><span class="pr-src-title">${def.title}</span></div><div class="pr-src-body"></div>`;
+    pane.innerHTML = `<div class="pr-src-head"><span class="pr-tag">${T('p.reading')}</span><span class="pr-src-title">${def.title}</span></div><div class="pr-src-body"></div>`;
     const body = $('.pr-src-body', pane);
     if (def.prev && S.views[i - 1]) body.appendChild(snapshot(S.views[i - 1]));
     else body.innerHTML = def.html || '';
@@ -757,14 +747,14 @@
   // A chart; mode 'fill' | 'ess' | 'cover'
   function chartHTML(mode) {
     const tr = S.tr;
-    let h = '<table class="qm-table chart pr-table"><thead><tr><th></th><th>Term</th><th class="muted">bits</th>';
+    let h = `<table class="qm-table chart pr-table"><thead><tr><th></th><th>${T('p.ch.term')}</th><th class="muted">${T('p.ch.bits')}</th>`;
     for (const m of tr.targets) h += `<th data-m="${m}">${m}</th>`;
     h += '</tr></thead><tbody>';
     tr.primes.forEach((p, i) => {
       const rowAttr = mode === 'fill' ? '' : ` tabindex="0" class="pick-row"`;
       h += `<tr data-i="${i}"${rowAttr}><td><b>${p.label}</b></td><td>${expr(p.expr)}</td><td>${bits(p.bits)}</td>`;
       for (const m of tr.targets) {
-        if (mode === 'fill') h += `<td class="cell-btn" tabindex="0" data-m="${m}" aria-label="${p.label} column ${m}"></td>`;
+        if (mode === 'fill') h += `<td class="cell-btn" tabindex="0" data-m="${m}" aria-label="${T('p.ch.aria', p.label, m)}"></td>`;
         else h += `<td data-m="${m}">${p.covers.includes(m) ? '<span class="x">×</span>' : ''}</td>`;
       }
       h += '</tr>';
@@ -782,7 +772,7 @@
       const p = tr.primes[+cell.parentElement.dataset.i];
       const m = +cell.dataset.m;
       if (!p.covers.includes(m)) {
-        feedback(`${p.label} = ${bits(p.bits)} doesn't cover ${m} = ${bits(QM.toBits(m, tr.n))}: they differ where ${p.label} has no dash.`, 'error');
+        feedback(T('p.ch.no', p.label, bits(p.bits), m, bits(QM.toBits(m, tr.n))), 'error');
         flash(cell, 'bad');
         return;
       }
@@ -791,18 +781,18 @@
       left--;
       const rowLeft = p.covers.filter((x) => !$(`tr[data-i="${cell.parentElement.dataset.i}"] td[data-m="${x}"]`, view).classList.contains('marked'));
       if (!rowLeft.length) flash(cell.parentElement, 'good');
-      if (left === 0) api.done(`The chart is complete.`);
+      if (left === 0) api.done(T('p.ch.done'));
     }
 
     const api = {
-      short: 'Chart',
-      source: () => ({ title: 'Prime implicants', prev: true }),
+      short: T('p.ch.short'),
+      source: () => ({ title: T('p.ch.src'), prev: true }),
       srcKey: (t) => {
         const row = t.closest('tr[data-i]');
         return row ? `[data-src-i="${row.dataset.i}"]` : null;
       },
-      title: 'Build the prime implicant chart',
-      instr: `Put an <b>×</b> where a prime implicant covers that ${tr.form === 'SOP' ? 'minterm' : 'maxterm'}: the column's binary matches the implicant's bits everywhere except the dashes. Click a cell, or move with the arrow keys and press Enter / Space.`,
+      title: T('p.ch.title'),
+      instr: T('p.ch.instr', tr.form === 'SOP'),
       init(v) {
         view = v;
         view.innerHTML = chartHTML('fill');
@@ -830,7 +820,7 @@
             const row = $(`tr[data-i="${i}"]`, view);
             flash(row, 'hint');
             focusEl($('td.cell-btn', row));
-            feedback(`${p.label} = ${bits(p.bits)} covers ${minsHTML(p.mins)}. Which of those are columns here?`, 'info');
+            feedback(T('p.ch.hint', p.label, bits(p.bits), minsHTML(p.mins)), 'info');
             return;
           }
         }
@@ -839,7 +829,7 @@
         tr.primes.forEach((p, i) => p.covers.forEach((m) => mark($(`tr[data-i="${i}"] td[data-m="${m}"]`, view))));
       },
       onEnter() {
-        feedback(`${plural(left, '×')} still missing.`, 'info');
+        feedback(T('p.ch.left', left), 'info');
       },
     };
     return api;
@@ -863,7 +853,7 @@
         const col = p.covers[0];
         const other = col !== undefined ? tr.coverers.get(col).find((q) => q !== p) : null;
         feedback(
-          `${p.label} isn't essential: every column it covers also has another ×${other ? ` (e.g. column ${col} also has ${other.label})` : ''}.`,
+          T('p.ess.not', p.label, col, other && other.label),
           'error'
         );
         flash(row, 'bad');
@@ -873,19 +863,19 @@
       row.classList.add('row-ess');
       const col = tr.singleCols.find((m) => tr.coverers.get(m)[0] === p);
       $(`thead th[data-m="${col}"]`, view).classList.add('col-single');
-      feedback(`✓ Column ${col} has only ${p.label}'s × — so ${p.label} is essential. Its columns are crossed off.`, 'ok');
+      feedback(T('p.ess.ok', col, p.label), 'ok');
       crossOff(p);
       if (marked.size === ess.size) {
         api.done(
-          tr.remaining.length ? `All essentials found. Still uncovered: <b>${tr.remaining.join(', ')}</b>.` : `All essentials found — and they cover every column!`
+          tr.remaining.length ? T('p.ess.doneLeft', ltr(tr.remaining.join(', '))) : T('p.ess.doneAll')
         );
       }
     }
 
     const api = {
-      short: 'Essentials',
-      title: 'Find the essential prime implicants',
-      instr: `Look for columns with <b>exactly one ×</b> — that row must be in the answer. Click each essential row (or Tab to it and press Enter).`,
+      short: T('p.ess.short'),
+      title: T('p.ess.title'),
+      instr: T('p.ess.instr'),
       init(v) {
         view = v;
         view.innerHTML = chartHTML('ess');
@@ -907,7 +897,7 @@
           });
         });
         if (!ess.size) {
-          setTimeout(() => api.done('No column has a single × — there are no essential implicants here.'), 300);
+          setTimeout(() => api.done(T('p.ess.none')), 300);
         }
       },
       focus() {
@@ -920,13 +910,13 @@
         const th = $(`thead th[data-m="${m}"]`, view);
         flash(th, 'hint');
         $$(`td[data-m="${m}"]`, view).forEach((c) => flash(c, 'hint'));
-        feedback(`Look at column <b>${m}</b>: how many ×s does it have?`, 'info');
+        feedback(T('p.ess.hint', m), 'info');
       },
       solve() {
         tr.essentials.forEach((p) => pick($(`tr[data-i="${tr.primes.indexOf(p)}"]`, view)));
       },
       onEnter() {
-        feedback(`${plural(ess.size - marked.size, 'essential implicant')} still to find.`, 'info');
+        feedback(T('p.ess.left', ess.size - marked.size), 'info');
       },
     };
     return api;
@@ -952,18 +942,18 @@
       if (api.isComplete()) return;
       const p = tr.primes[+row.dataset.i];
       if (ess.has(p)) {
-        feedback(`${p.label} is essential — it's already in.`, 'info');
+        feedback(T('p.cov.isEss', p.label), 'info');
         return;
       }
       if (chosen.has(p)) {
         chosen.delete(p);
         row.classList.remove('row-chosen');
         refresh();
-        feedback(`Removed ${p.label}.`, 'info');
+        feedback(T('p.cov.removed', p.label), 'info');
         return;
       }
       if (!p.covers.some((m) => tr.remaining.includes(m))) {
-        feedback(`${p.label} doesn't cover any of the uncovered columns (${tr.remaining.join(', ')}).`, 'error');
+        feedback(T('p.cov.useless', p.label, ltr(tr.remaining.join(', '))), 'error');
         flash(row, 'bad');
         return;
       }
@@ -973,28 +963,23 @@
       if (tr.remaining.every((m) => covered.has(m))) {
         const lits = [...chosen].reduce((s, q) => s + q.literals, 0);
         if (chosen.size === best.count && lits === best.literals) {
-          api.done(`Minimal! ${[...chosen].map((q) => q.label).join(' + ')} ${chosen.size === 1 ? 'finishes' : 'finish'} the cover.`);
+          api.done(T('p.cov.minimal', labelList([...chosen], ' + '), chosen.size === 1));
         } else {
           feedback(
-            `That covers everything with ${plural(chosen.size, 'extra term')} (${plural(lits, 'literal')}) — but it can be done with ${plural(best.count, 'term')} (${plural(
-              best.literals,
-              'literal'
-            )}). Click a row again to remove it.`,
+            T('p.cov.notMin', chosen.size, lits, best.count, best.literals),
             'error'
           );
         }
       } else {
         const rest = tr.remaining.filter((m) => !covered.has(m));
-        feedback(`Still uncovered: <b>${rest.join(', ')}</b>.`, 'info');
+        feedback(T('p.cov.left', ltr(rest.join(', '))), 'info');
       }
     }
 
     const api = {
-      short: 'Cover',
-      title: 'Cover what is left',
-      instr: tr.remaining.length
-        ? `The green rows are essential and their columns are crossed off. Choose extra rows to cover the rest — as <b>few terms</b> (then as few literals) as possible. Click a row again to remove it.`
-        : `The essential implicants already cover every column.`,
+      short: T('p.cov.short'),
+      title: T('p.cov.title'),
+      instr: tr.remaining.length ? T('p.cov.instr') : T('p.cov.instrNone'),
       init(v) {
         view = v;
         view.innerHTML = chartHTML('cover');
@@ -1020,7 +1005,7 @@
             }
           });
         });
-        if (!tr.remaining.length) setTimeout(() => api.done('Nothing left to choose.'), 300);
+        if (!tr.remaining.length) setTimeout(() => api.done(T('p.cov.nothing')), 300);
       },
       focus() {
         const r = $('tr.pick-row', view);
@@ -1030,12 +1015,12 @@
         const covered = refresh();
         const m = tr.remaining.find((x) => !covered.has(x));
         if (m === undefined) {
-          feedback(`Try a different combination — the cheapest uses ${plural(best.count, 'term')}.`, 'info');
+          feedback(T('p.cov.tryOther', best.count), 'info');
           return;
         }
         const opts = tr.coverers.get(m).filter((p) => !ess.has(p));
         $$(`td[data-m="${m}"]`, view).forEach((c) => flash(c, 'hint'));
-        feedback(`Column ${m} can be covered by ${opts.map((p) => p.label).join(' or ')}. Which choice also helps the other columns?`, 'info');
+        feedback(T('p.cov.hint', m, opts.map((p) => p.label)), 'info');
       },
       solve() {
         if (!best) return;
@@ -1048,7 +1033,7 @@
       onEnter() {
         const covered = refresh();
         const rest = tr.remaining.filter((m) => !covered.has(m));
-        feedback(rest.length ? `Still uncovered: <b>${rest.join(', ')}</b>.` : `Covered, but not with the fewest terms yet.`, 'info');
+        feedback(rest.length ? T('p.cov.left', ltr(rest.join(', '))) : T('p.cov.notFewest'), 'info');
       },
     };
     return api;
@@ -1075,7 +1060,7 @@
         const got = QM.evalExpr(node, m, tr.n);
         if (got !== ones.has(m)) {
           feedback(
-            `That's a different function: on row ${m} (${bits(QM.toBits(m, tr.n))}) your expression gives <b>${got ? 1 : 0}</b>, but Y = <b>${ones.has(m) ? 1 : 0}</b>.`,
+            T('p.fin.diff', m, bits(QM.toBits(m, tr.n)), got ? 1 : 0, ones.has(m) ? 1 : 0),
             'error'
           );
           flash(inp, 'bad');
@@ -1084,16 +1069,13 @@
       }
       const a = QM.analyzeExpr(node, tr.form);
       if (!a.ok) {
-        feedback(`Right function! But write it as a ${sop ? '<b>sum of products</b>, like AB + C\'D' : '<b>product of sums</b>, like (A + B)(C\' + D)'}.`, 'error');
+        feedback(T('p.fin.form', sop), 'error');
         flash(inp, 'bad');
         return;
       }
       if (a.literals > tr.literalTotal || a.terms > tr.selected.length) {
         feedback(
-          `Right function, but not minimal: yours has ${plural(a.terms, 'term')} and ${plural(a.literals, 'literal')}; the minimum is ${plural(
-            tr.selected.length,
-            'term'
-          )} and ${plural(tr.literalTotal, 'literal')}.`,
+          T('p.fin.notMin', a.terms, a.literals, tr.selected.length, tr.literalTotal),
           'error'
         );
         flash(inp, 'bad');
@@ -1106,20 +1088,18 @@
     }
 
     const api = {
-      short: 'Answer',
-      title: `Write the minimal ${sop ? 'SOP' : 'POS'}`,
-      instr: tr.trivial
-        ? `Y has no ${sop ? '1s' : '0s'} to cover, so it's a constant. Type it (0 or 1).`
-        : `Put the chosen prime implicants together: ${sop ? 'OR the products with <b>+</b>' : 'AND the sums, each in <b>( )</b>'}. Press Enter to check.`,
+      short: T('p.fin.short'),
+      title: T('p.fin.title', tr.form),
+      instr: tr.trivial ? T('p.fin.instrTrivial', sop) : T('p.fin.instr', sop),
       init(view) {
         const rows = tr.selected
           .map((p) => `<tr><td><b>${p.label}</b></td><td>${bits(p.bits)}</td></tr>`)
           .join('');
         view.innerHTML = `
           <div class="final-wrap">
-            ${rows ? `<table class="qm-table pr-table"><thead><tr><th>Chosen</th><th>${tr.vars.join(' ')}</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
-            <label class="final-label">Y =
-              <input class="final-in" autocomplete="off" spellcheck="false" placeholder="${sop ? "e.g. AB'D' + C'D" : "e.g. (A + B)(C' + D)"}" aria-label="your answer">
+            ${rows ? `<table class="qm-table pr-table"><thead><tr><th>${T('p.fin.chosen')}</th><th>${tr.vars.join(' ')}</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+            <label class="final-label" dir="ltr">Y =
+              <input class="final-in" dir="ltr" autocomplete="off" spellcheck="false" placeholder="${T('p.fin.ph', sop)}" aria-label="${T('p.fin.aria')}">
             </label>
             <div class="final-preview"></div>
             <div class="celebrate-card"></div>
@@ -1146,11 +1126,7 @@
       },
       hint() {
         feedback(
-          tr.trivial
-            ? `Is Y always 0 or always 1 (ignoring don't-cares)?`
-            : `You chose ${tr.selected.map((p) => p.label).join(', ')}. You wrote each of them as a ${sop ? 'product' : 'sum'} in the “Primes” step — ${
-                sop ? 'join them with +' : 'put each in brackets and write them side by side'
-              }.`,
+          tr.trivial ? T('p.fin.hintTrivial') : T('p.fin.hint', labelList(tr.selected), sop),
           'info'
         );
       },
@@ -1205,12 +1181,12 @@
     const clean = S.mistakes === 0 && S.reveals === 0;
     card.innerHTML = `
       <div class="cele-icon">${clean ? '🏆' : '🎉'}</div>
-      <div class="cele-title">${clean ? 'Flawless!' : 'Solved!'}</div>
-      <div class="result">${expr('Y = ' + tr.expression)}</div>
-      <div class="muted">${plural(S.mistakes, 'mistake')} caught · ${plural(S.reveals, 'step')} shown</div>
+      <div class="cele-title">${T(clean ? 'p.cele.flawless' : 'p.cele.solved')}</div>
+      <div class="result" dir="ltr">${expr('Y = ' + tr.expression)}</div>
+      <div class="muted">${T('p.cele.stats', S.mistakes, S.reveals)}</div>
       <div class="cele-actions">
-        <button class="btn" type="button" data-act="again">🎲 Another function</button>
-        <button class="btn" type="button" data-act="watch">Watch the full solution</button>
+        <button class="btn" type="button" data-act="again">${T('p.cele.again')}</button>
+        <button class="btn" type="button" data-act="watch">${T('p.cele.watch')}</button>
       </div>`;
     card.classList.add('show');
     els.toast.classList.remove('show');
@@ -1222,7 +1198,7 @@
     confetti(card);
     $('[data-act="again"]', card).addEventListener('click', () => S.onAgain && S.onAgain());
     $('[data-act="watch"]', card).addEventListener('click', () => S.onWatch && S.onWatch());
-    feedback(`You found the minimal ${tr.form}.`, 'ok');
+    feedback(T('p.fin.found', tr.form), 'ok');
   }
 
   // ---------- navigation ----------
@@ -1240,8 +1216,10 @@
     const cur = $('.pr-dot.current', els.stepper);
     if (cur) {
       const sc = els.stepper;
-      const x = cur.offsetLeft - (sc.clientWidth - cur.offsetWidth) / 2;
-      sc.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? 'auto' : 'smooth' });
+      const c = cur.getBoundingClientRect();
+      const r = sc.getBoundingClientRect();
+      const dx = (c.left + c.right) / 2 - (r.left + r.right) / 2; // works in LTR and RTL
+      sc.scrollTo({ left: sc.scrollLeft + dx, behavior: reduceMotion ? 'auto' : 'smooth' });
     }
   }
 
@@ -1299,7 +1277,7 @@
     void view.offsetWidth;
     view.classList.add('enter-' + dir);
 
-    els.kicker.textContent = `Step ${i + 1} of ${S.steps.length}`;
+    els.kicker.textContent = T('p.kicker', i + 1, S.steps.length);
     els.title.textContent = s.title;
     els.instr.innerHTML = s.instr;
     setRuleOpen(!s.complete); // rule first; a finished step folds it away (phones)
@@ -1308,7 +1286,7 @@
     void els.sidecard.offsetWidth;
     els.sidecard.classList.add('enter');
     highlightFn([]);
-    if (s.complete) feedback(s.doneMsg || 'Step complete.', 'ok');
+    if (s.complete) feedback(s.doneMsg || T('p.stepDone'), 'ok');
     else feedback('', 'info');
     renderStepper();
     updateBar();
@@ -1333,7 +1311,7 @@
       dot && dot.classList.add('just-done');
       updateBar();
       if (!isFinal) {
-        toast(coarse.matches ? `<b>✓ Nice!</b> Tap <b>Next →</b> to go on` : `<b>✓ Nice!</b> Press <kbd>Enter</kbd> for the next step`);
+        toast(T(coarse.matches ? 'p.toastTouch' : 'p.toast'));
         setTimeout(() => S && S.steps[S.idx] === s && els.next.focus({ preventScroll: true }), 50);
       }
     };
@@ -1356,7 +1334,7 @@
     const num = (m) => `<span class="fn-num" data-m="${m}">${m}</span>`;
     const main = sop ? `Σm(${tr.ones.map(num).join(', ')})` : `ΠM(${tr.zeros.map(num).join(', ')})`;
     const d = tr.dcs.length ? ` + d(${tr.dcs.map(num).join(', ')})` : '';
-    return `<div class="label">The function · minimize as ${tr.form}</div><div class="pr-fn-text">Y(${tr.vars.join(',')}) = ${main}${d}</div>`;
+    return `<div class="label">${T('p.fnLabel', tr.form)}</div><div class="pr-fn-text" dir="ltr">Y(${tr.vars.join(',')}) = ${main}${d}</div>`;
   }
 
   // ---------- public ----------
@@ -1494,7 +1472,7 @@
   function setRuleOpen(open) {
     els.sidecard.classList.toggle('rule-closed', !open);
     els.ruleToggle.setAttribute('aria-expanded', String(open));
-    els.ruleToggle.textContent = open ? 'Hide rule' : 'Show rule';
+    els.ruleToggle.textContent = T(open ? 'p.hideRule' : 'p.showRule');
   }
 
   // ---------- on-screen keypad (touch screens) ----------
@@ -1519,7 +1497,7 @@
     clearTimeout(kpHideTimer);
     if (kpTarget === inp && !els.keypad.hidden) return;
     kpTarget = inp;
-    const enter = inp.classList.contains('compose-in') ? 'Add ↵' : '↵';
+    const enter = inp.classList.contains('compose-in') ? T('p.add') : '↵';
     els.keypad.innerHTML =
       keysFor(inp)
         .map((k) => `<button type="button" class="kp-key" data-k="${k}">${k}</button>`)

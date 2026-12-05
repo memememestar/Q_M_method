@@ -148,10 +148,10 @@
         right = Math.max(right, r.right);
       }
       const y = (top + bot) / 2 - sr.top + sc.scrollTop - sc.clientHeight / 2;
-      const x = (left + right) / 2 - sr.left + sc.scrollLeft - sc.clientWidth / 2;
+      const dx = (left + right) / 2 - (sr.left + sr.right) / 2; // works in LTR and RTL
       sc.scrollTo({
         top: Math.max(0, y),
-        left: right - left < sc.clientWidth ? Math.max(0, x) : sc.scrollLeft,
+        left: right - left < sc.clientWidth ? sc.scrollLeft + dx : sc.scrollLeft,
         behavior: reduceMotion ? 'auto' : 'smooth',
       });
     }
@@ -229,7 +229,7 @@
     function setPlaying(p) {
       playing = p;
       btn.textContent = p ? '❚❚' : '▶';
-      btn.setAttribute('aria-label', p ? 'Pause auto-scroll' : 'Start auto-scroll');
+      btn.setAttribute('aria-label', I18N.t(p ? 'player.pause' : 'player.start'));
       document.body.classList.toggle('autoplaying', p);
       if (p) {
         last = 0;
